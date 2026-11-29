@@ -4,13 +4,20 @@
 
 > **Crazy chicken - just hatched.** Interfaces, formats and even the purpose may change any day. Use it only to try ideas, never to build on.
 
-Runs [Pi](https://github.com/earendil-works/pi), the coding agent published as
-`@earendil-works/pi-coding-agent` (not Oh My Pi), inside [Porelo](https://github.com/porelo-ai/porelo):
-in a hardened container, reaching only its provider, with your credential kept on the machine and
-its work waiting for your review.
-It is an adapter, not Porelo: it describes the agent and shapes in Java only what the agent cannot
-express as data, and it depends on Porelo's published agent API and wire artifacts alone,
-never on Porelo's implementation.
+Runs [Pi](https://github.com/earendil-works/pi) inside [Porelo](https://github.com/porelo-ai/porelo).
+
+- **A hardened container per task**, reaching only its provider.
+- **Your credential stays on the machine**; the task never holds it.
+- **Its work waits for your review.**
+- **Pi, not Oh My Pi:** the coding agent published as `@earendil-works/pi-coding-agent`.
+
+Store your OpenRouter API key once, then give Pi a repository to work on:
+
+```
+porelo vault put openrouter --type api-key
+porelo project default add <address>
+porelo task start <name> -p default -r <repository> --agent pi
+```
 
 Its documentation: **<https://porelo-ai.github.io/pi/>**.
 
@@ -23,8 +30,14 @@ Once Porelo's package repository is set up, as Porelo's
 sudo apt install porelo-agent-pi      # or: sudo dnf install porelo-agent-pi
 ```
 
+## How it works
+
+It is an adapter, not Porelo: it describes the agent and shapes in Java only what the agent cannot
+express as data, and it depends on Porelo's published agent API and wire artifacts alone,
+never on Porelo's implementation.
+
 How to sign in, start a task, what the task reaches and what to read when it does not work:
-[doc/index.md](doc/index.md).
+[doc/details.md](doc/details.md).
 
 ## More
 
