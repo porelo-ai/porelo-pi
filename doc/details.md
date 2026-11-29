@@ -1,65 +1,43 @@
 # Pi for Porelo in detail
 
-## Sign in
+## The providers
 
-With an **OpenRouter API key**:
+- **OpenRouter and GitHub Copilot are the two providers measured with Pi.**
+- **A Copilot model Pi's catalogue does not list is answered with `400`.**
 
-```
-porelo vault put openrouter --type api-key
-```
+## The GitHub Copilot grant
 
-It asks for the key without showing it.
+- **Whose app you grant:** the OAuth app Pi itself signs in with, `Iv1.b507a08c87ecfe98`, as its source holds
+  it. Pi's source does not name the app's owner.
+- **It is widely cited as GitHub's own Copilot app for editors**, and Pi presents itself to GitHub as that
+  editor (`Editor-Version: vscode/…`, `Copilot-Integration-Id: vscode-chat`). Neither is verified.
+- **Withdrawing it:** on GitHub under Settings → Applications → Authorized GitHub Apps, where it is listed as
+  "GitHub Copilot Plugin". The id is a GitHub App's, not an OAuth App's.
+- **Pi's own `/login` is never run.** Porelo keeps the token on the machine.
 
-With **GitHub Copilot**, granted once through GitHub's device flow:
+## What the task holds
 
-```
-porelo vault authorize github-copilot
-```
+- **Not your credential.** The container gets a token that works for this task only.
+- **Porelo's broker swaps the real credential in** on the way to the provider.
 
-Open the link it shows in any browser and enter the code. **Whose app you grant:** the OAuth app Pi itself
-signs in with, `Iv1.b507a08c87ecfe98`, as its source holds it. Pi's source does not name the app's owner;
-it is widely cited as GitHub's own Copilot app for editors, and Pi presents itself to GitHub as that
-editor (`Editor-Version: vscode/…`, `Copilot-Integration-Id: vscode-chat`). Neither is verified. A grant is
-withdrawn on GitHub under Settings → Applications → Authorized GitHub Apps, where it is listed as "GitHub
-Copilot Plugin": the id is a GitHub App's, not an OAuth App's. Porelo keeps the token on the machine; Pi's
-own `/login` is never run. Start the task with `--provider github-copilot` and a model Pi's catalogue
-lists for Copilot, such as `--model gpt-5-mini`; a model it does not list is answered with `400`.
-These two are the providers measured with Pi.
+## What the task reaches
 
-## Start a task
-
-```
-porelo project default add <address>
-porelo task start <name> -p default -r <repository> --agent pi
-```
-
-No project file is needed. The address is where the repository is cloned from and where its approved
-work goes; `porelo project default list` shows the name `-r` takes. Started inside a checkout,
-`porelo task start` adds that checkout's repository by itself. A project of your own, with a
-`project.yml`, is for settings beyond that.
-
-## What the task holds and reaches
-
-- **Not your credential.** The container gets a token that works for this task only, and Porelo's
-  broker swaps the real credential in on the way to the provider.
 - **Reachable:** the provider only, `openrouter.ai`, or `api.githubcopilot.com` with
-  `--provider github-copilot`. Pi needs nothing else to start. Nothing else resolves.
-- **Not reached:** Pi's version check and its telemetry are switched off, and `pi.dev`, where both
-  go, is refused. `fd` and `ripgrep`, which Pi would otherwise download from GitHub, ship in the
-  image.
+  `--provider github-copilot`. Pi needs nothing else to start.
+- **Not reached:** Pi's version check and its telemetry are switched off, and `pi.dev`, where both go, is
+  refused.
+- **Shipped instead of downloaded:** `fd` and `ripgrep`, which Pi would otherwise download from GitHub, are
+  in the image.
+- **Nothing else resolves.**
 
 `porelo agents --verbose` shows all of it for the installed version.
 
-## When it does not work
+## The broker's log
 
-The task's broker logs every request in `vault.log`, in `/run/user/<uid>/porelo/<container>/`:
+`vault.log` in `/run/user/<uid>/porelo/<container>/` logs every request of the task; `relay.log` beside it
+shows what never reached the broker. A `401 from the provider` means the request reached the provider,
+which refused the credential. Every message and what to do about it:
+[when it does not work](using.md#when-it-does-not-work).
 
-| What it says | What it means |
-|---|---|
-| `401 from the provider` | the request reached the provider, which refused the credential: wrong or out of credit |
-| `401 token not accepted` | a request came without this task's token |
-| `401 this task's token expired at …` | the task outlived `--token-hours` |
-| `503` | the vault was locked or the entry removed: `porelo vault unlock` |
-| no `request` line at all | Pi never reached the broker: see `relay.log` in the same directory |
-
-Why it works the way it does is in [the decisions](decisions.md).
+Why it works the way it does:
+[the decisions](https://github.com/porelo-ai/porelo-pi/blob/main/doc/decisions.md).

@@ -4,5 +4,6 @@ site_name: Pi for Porelo
 docs_dir: doc
 nav:
     - Pi: index.md
+    - Using it: using.md
     - In detail: details.md
     - Decisions: decisions.md

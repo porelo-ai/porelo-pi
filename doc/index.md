@@ -37,5 +37,6 @@ has to be registered.
   Porelo's broker swaps the real credential in on the way to the provider.
 - **The task reaches its provider only**; nothing else resolves.
 
-Signing in with GitHub Copilot, starting tasks, what the task reaches and what to read when it does
-not work: [in detail](details.md). Why it works the way it does: [the decisions](decisions.md).
+- Using it: [sign in, start a task and more](using.md).
+- In detail: [how it works inside](details.md).
+- Why it works the way it does: [the decisions](https://github.com/porelo-ai/porelo-pi/blob/main/doc/decisions.md).
