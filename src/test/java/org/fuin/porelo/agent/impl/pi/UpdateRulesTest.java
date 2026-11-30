@@ -22,8 +22,6 @@ import org.junit.jupiter.api.Test;
  */
 class UpdateRulesTest {
 
-    private static final Path WORKFLOW = Path.of(".github/workflows/update.yml");
-
     private static final Path SCRIPT = Path.of("buildtools/follow-upstream.sh");
 
     private static final Pattern TREE_PIN = Pattern.compile("<pin\\.([a-z0-9-]+)\\.version>");
@@ -32,9 +30,6 @@ class UpdateRulesTest {
             Pattern.compile("<porelo\\.release\\.pin\\.([a-z0-9-]+)\\.property>([^<]*)</");
 
     private static final Pattern FOLLOWED = Pattern.compile("(?m)^ITEMS=\\(([a-z0-9 -]+)\\)$");
-
-    private static final Pattern CHOICES =
-            Pattern.compile("(?m)^\\s*options: \\[all, ([a-z0-9, -]+)\\]$");
 
     @Test
     void aReleaseIsTakenOnceItIsThreeDaysOld() throws IOException {
@@ -75,12 +70,7 @@ class UpdateRulesTest {
     @Test
     void theUpdateJobFollowsTheCliAndEveryDeclaredPin() throws IOException {
 
-        assertThat(
-                        unfollowedPins(
-                                PinAgreementTest.pom(),
-                                Files.readString(SCRIPT),
-                                Files.readString(WORKFLOW)))
-                .isEmpty();
+        assertThat(unfollowedPins(PinAgreementTest.pom(), Files.readString(SCRIPT))).isEmpty();
     }
 
     @Test
@@ -89,28 +79,10 @@ class UpdateRulesTest {
         final String script =
                 Files.readString(SCRIPT).replace("ITEMS=(node fd rg cli)", "ITEMS=(node fd cli)");
 
-        // Both halves say so: the pom declares it, and a dispatch still offers it.
-        assertThat(unfollowedPins(PinAgreementTest.pom(), script, Files.readString(WORKFLOW)))
-                .hasSize(2)
-                .allSatisfy(problem -> assertThat(problem).contains("rg"));
-    }
-
-    @Test
-    void refusesAChoiceTheScriptDoesNotFollow() throws IOException {
-
-        // A person dispatching for one of them picks from this list; one the script does not know
-        // is refused
-        // there, at run time, instead of here.
-        final String workflow =
-                Files.readString(WORKFLOW)
-                        .replace(
-                                "options: [all, node, fd, rg, cli]",
-                                "options: [all, node, fd, rg, cli, jq]");
-
-        assertThat(unfollowedPins(PinAgreementTest.pom(), Files.readString(SCRIPT), workflow))
+        assertThat(unfollowedPins(PinAgreementTest.pom(), script))
                 .singleElement()
                 .asString()
-                .contains("jq");
+                .contains("rg");
     }
 
     /**
@@ -143,11 +115,9 @@ class UpdateRulesTest {
      *
      * @param pom Content of {@code pom.xml}.
      * @param script Content of {@code follow-upstream.sh}, whose list is what a run asks about.
-     * @param workflow Content of the update workflow, whose choices are what a person can dispatch.
-     * @return One sentence per difference; empty when all three name the same.
+     * @return One sentence per difference; empty when both name the same.
      */
-    static List<String> unfollowedPins(
-            final String pom, final String script, final String workflow) {
+    static List<String> unfollowedPins(final String pom, final String script) {
         final Matcher list = FOLLOWED.matcher(script);
         if (!list.find()) {
             return List.of(SCRIPT + " has no ITEMS=(...) line");
@@ -166,16 +136,6 @@ class UpdateRulesTest {
                             + followed
                             + ", the pom declares the CLI and the pins "
                             + declared);
-        }
-        final Matcher choices = CHOICES.matcher(workflow);
-        if (!choices.find()) {
-            problems.add(WORKFLOW + " offers no 'options: [all, ...]' to dispatch");
-        } else {
-            final Set<String> offered = new TreeSet<>(List.of(choices.group(1).split(",\\s*")));
-            if (!offered.equals(followed)) {
-                problems.add(
-                        "a dispatch offers " + offered + ", the update job follows " + followed);
-            }
         }
         return problems;
     }

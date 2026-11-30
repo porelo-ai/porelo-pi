@@ -254,7 +254,7 @@ class PinAgreementTest {
         assertThat(other.exit()).as("exit with another node:%n%s", other.output()).isEqualTo(2);
         assertThat(other.output()).contains("builds with the pinned Node", "'v23.0.0'");
         assertThat(dir.resolve("target/tree")).as("a tree begun").doesNotExist();
-        assertThat(WorkflowSteps.calls(dir.resolve("stubs"), "podman"))
+        assertThat(ScriptRuns.calls(dir.resolve("stubs"), "podman"))
                 .as("podman calls of a direct build")
                 .isEmpty();
     }
@@ -270,7 +270,7 @@ class PinAgreementTest {
         assertThat(tagged.exit())
                 .as("exit with a tag-only builder:%n%s", tagged.output())
                 .isEqualTo(2);
-        assertThat(WorkflowSteps.calls(dir.resolve("tagged/stubs"), "podman"))
+        assertThat(ScriptRuns.calls(dir.resolve("tagged/stubs"), "podman"))
                 .as("podman calls before the refusal")
                 .isEmpty();
         assertThat(tagged.output()).contains("must be pinned by an @sha256: digest");
@@ -280,7 +280,7 @@ class PinAgreementTest {
                 buildTree(
                         dir.resolve("pinned"),
                         "docker.io/library/node:22-slim@sha256:" + "a".repeat(64));
-        assertThat(WorkflowSteps.calls(dir.resolve("pinned/stubs"), "podman"))
+        assertThat(ScriptRuns.calls(dir.resolve("pinned/stubs"), "podman"))
                 .as("podman calls with a digest-pinned builder:%n%s", pinned.output())
                 .isNotEmpty();
     }
@@ -297,7 +297,7 @@ class PinAgreementTest {
                         Map.of("PI_NPM_CACHE", cache.toString()),
                         null);
 
-        final List<String> runs = WorkflowSteps.calls(dir.resolve("kept/stubs"), "podman");
+        final List<String> runs = ScriptRuns.calls(dir.resolve("kept/stubs"), "podman");
         assertThat(runs).as("podman calls with a kept npm cache:%n%s", kept.output()).isNotEmpty();
         assertThat(runs.get(0))
                 .as("the first builder step mounts the kept cache as npm's")
@@ -321,7 +321,7 @@ class PinAgreementTest {
             assertThat(refused.exit())
                     .as("exit with PI_NPM_CACHE='%s':%n%s", value, refused.output())
                     .isEqualTo(2);
-            assertThat(WorkflowSteps.calls(module.resolve("stubs"), "podman"))
+            assertThat(ScriptRuns.calls(module.resolve("stubs"), "podman"))
                     .as("podman calls with PI_NPM_CACHE='%s'", value)
                     .isEmpty();
         }
@@ -341,7 +341,7 @@ class PinAgreementTest {
                         Map.of("PI_BUILDER_IMAGE_ID", id),
                         null);
 
-        final List<String> runs = WorkflowSteps.calls(dir.resolve("loaded/stubs"), "podman");
+        final List<String> runs = ScriptRuns.calls(dir.resolve("loaded/stubs"), "podman");
         assertThat(runs)
                 .as("podman calls with a loaded builder:%n%s", loaded.output())
                 .isNotEmpty();
@@ -359,7 +359,7 @@ class PinAgreementTest {
         assertThat(named.exit())
                 .as("exit with a builder id that is a name:%n%s", named.output())
                 .isEqualTo(2);
-        assertThat(WorkflowSteps.calls(dir.resolve("named/stubs"), "podman"))
+        assertThat(ScriptRuns.calls(dir.resolve("named/stubs"), "podman"))
                 .as("podman calls with a builder id that is a name")
                 .isEmpty();
     }
@@ -398,12 +398,12 @@ class PinAgreementTest {
         Files.createDirectories(module.resolve(pinned).getParent());
         Files.copy(pinned, module.resolve(pinned));
         final Path stubs = module.resolve("stubs");
-        WorkflowSteps.stub(stubs, "podman", "exit 0");
+        ScriptRuns.stub(stubs, "podman", "exit 0");
         // The downloads come after the first podman call; a 404 fails them at once, without the
         // network.
-        WorkflowSteps.stub(stubs, "curl", "echo 404");
+        ScriptRuns.stub(stubs, "curl", "echo 404");
         if (node != null) {
-            WorkflowSteps.stub(stubs, "node", node);
+            ScriptRuns.stub(stubs, "node", node);
         }
         final String pom = pom();
         final ProcessBuilder run =

@@ -64,7 +64,7 @@ class FollowUpstreamTest {
                 .contains(
                         "/v22.23.4/node-v22.23.4-linux-x64.tar.gz", NEW_SHA + "  /tmp/node.tar.gz");
         final Processes.Result show =
-                WorkflowSteps.run("git show --stat --format=%s HEAD\n", root, stubs, env(stubs));
+                ScriptRuns.run("git show --stat --format=%s HEAD\n", root, stubs, env(stubs));
         assertThat(show.output())
                 .as("the commit that pins Node")
                 .contains("Pin Node 22.23.4", "porelo.yml", "pom.xml");
@@ -97,7 +97,7 @@ class FollowUpstreamTest {
                                 assertThat(line)
                                         .startsWith("stop=Node 22.23.4 could not be pinned"));
         final Processes.Result status =
-                WorkflowSteps.run("git status --porcelain\n", root, stubs, env(stubs));
+                ScriptRuns.run("git status --porcelain\n", root, stubs, env(stubs));
         assertThat(status.output())
                 .as("the working tree after the refused move, when %s", why)
                 .isEmpty();
@@ -138,7 +138,7 @@ class FollowUpstreamTest {
     private static void nodeRelease(
             final Path stubs, final String others, final String version, final String digest)
             throws Exception {
-        WorkflowSteps.stub(
+        ScriptRuns.stub(
                 stubs,
                 "release",
                 """
@@ -195,7 +195,7 @@ class FollowUpstreamTest {
         Files.writeString(root.resolve(".gitignore"), "target\nstep.sh\n");
         final Path stubs = dir.resolve("stubs");
         final Processes.Result setup =
-                WorkflowSteps.run(
+                ScriptRuns.run(
                         "git init -q -b main .\ngit add .\ngit commit -q -m base\n",
                         root,
                         stubs,
@@ -205,7 +205,7 @@ class FollowUpstreamTest {
     }
 
     private static Processes.Result follow(final Path root, final Path stubs) throws Exception {
-        return WorkflowSteps.run("bash buildtools/follow-upstream.sh\n", root, stubs, env(stubs));
+        return ScriptRuns.run("bash buildtools/follow-upstream.sh\n", root, stubs, env(stubs));
     }
 
     private static Map<String, String> env(final Path stubs) {
