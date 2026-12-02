@@ -394,7 +394,7 @@ class PinAgreementTest {
         Files.copy(
                 sbom.resolve("package-lock.json"),
                 module.resolve(sbom).resolve("package-lock.json"));
-        final Path pinned = Path.of(".github/actions/pinned-jdk/pinned.sh");
+        final Path pinned = Path.of(".github/actions/porelo-fetch/pinned.sh");
         Files.createDirectories(module.resolve(pinned).getParent());
         Files.copy(pinned, module.resolve(pinned));
         final Path stubs = module.resolve("stubs");

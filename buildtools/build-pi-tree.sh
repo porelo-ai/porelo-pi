@@ -140,10 +140,12 @@ cp "$MODULE/buildtools/sbom/package.json" "$MODULE/buildtools/sbom/package-lock.
 # Pi needs none. Of the three packages that declare one, @google/genai's preinstall is a no-op,
 # protobufjs's postinstall prints a warning, and esbuild's postinstall copies a binary its JS API
 # finds without it.
+# A registry that stalls ends a request after a minute and is asked again a bounded number of times.
+NPM_LIMITS="--fetch-timeout=60000 --fetch-retries=5 --fetch-retry-maxtimeout=60000"
 in_builder -- "
     set -eu
     cd \"\$OUT/pi\"
-    npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+    npm ci --omit=dev --ignore-scripts --no-audit --no-fund $NPM_LIMITS
 
     # The bill, generated here and nowhere else: this is the only moment the lockfile and the
     # installed tree exist together, and the next line deletes the lockfile. Scanning the
@@ -152,7 +154,7 @@ in_builder -- "
     # Installed from the lockfile beside it, so every byte of the generator is checked against an
     # integrity hash, and with scripts disabled: it runs with the shipped tree mounted writable,
     # and an install script is the shortest path from a registry account to that tree.
-    (cd \"\$OUT/sbom-tool\" && npm ci --ignore-scripts --no-audit --no-fund)
+    (cd \"\$OUT/sbom-tool\" && npm ci --ignore-scripts --no-audit --no-fund $NPM_LIMITS)
     \"\$OUT/sbom-tool/node_modules/.bin/cyclonedx-npm\" \
         --omit dev --spec-version 1.6 --output-format JSON \
         --output-file \"\$OUT/pi/sbom.cdx.json\"
@@ -168,12 +170,12 @@ in_builder -- "
 rm -rf "$TARGET/sbom-tool"
 
 # The three downloads, fetched here by the one rule every pinned download follows (pinned.sh, copied unchanged from
-# porelo-buildtools beside the pinned-jdk action): a 5xx or a broken connection is tried again, a wrong digest fails at
+# porelo-buildtools): a 5xx or a broken connection is tried again, a wrong digest fails at
 # once, and a file already in target/pi-downloads that matches its pin is kept. GitHub's release downloads answered
 # 503 and 504 for most of an hour on 2026-11-08. The builder only unpacks them, from $OUT/.downloads, which is out of
 # the tree again before anything is packaged.
-# shellcheck source=SCRIPTDIR/../.github/actions/pinned-jdk/pinned.sh
-. "$MODULE/.github/actions/pinned-jdk/pinned.sh"
+# shellcheck source=SCRIPTDIR/../.github/actions/porelo-fetch/pinned.sh
+. "$MODULE/.github/actions/porelo-fetch/pinned.sh"
 DOWNLOADS="$MODULE/target/pi-downloads"
 pinned_fetch "https://nodejs.org/dist/v$NODE_VERSION/node-v$NODE_VERSION-linux-x64.tar.gz" "$NODE_SHA256" \
     "$DOWNLOADS/node.tar.gz"

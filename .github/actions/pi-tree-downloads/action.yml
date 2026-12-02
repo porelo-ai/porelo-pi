@@ -1,7 +1,6 @@
 # What buildtools/build-pi-tree.sh takes from outside - Node, fd, ripgrep, the builder image and npm's packages - from the
 # Actions cache, keyed by the pom's pins and the lockfiles, so a Build on unchanged pins reaches none of their hosts.
-# Every file is still checked against its pin before use, and the loaded image against the id recorded when it was
-# pulled by its digest. GitHub removes an entry nobody read for 7 days, so an old pin's entries go by themselves.
+# Every file is still checked against its pin before use, and the image against its digest. GitHub removes an entry nobody read for 7 days, so an old pin's entries go by themselves.
 # npm's cache is filled only by the native build: the caller saves it after that step with this action's npm outputs.
 name: Pi tree downloads
 description: Restores or fetches the pinned downloads of Pi's tree, and sets PI_BUILDER_IMAGE_ID and PI_NPM_CACHE.
@@ -39,7 +38,6 @@ runs:
                   echo "rg=$rg"
                   echo "rg-sha=$rg_sha"
                   echo "image=docker.io/library/node:$node-slim@$image"
-                  echo "image-digest=${image#sha256:}"
                   echo "npm-key=pi-npm-${{ hashFiles('src/main/npm/package-lock.json', 'buildtools/sbom/package-lock.json') }}"
               } >> "$GITHUB_OUTPUT"
               echo "PI_NPM_CACHE=$HOME/.cache/porelo-pinned/pi-npm" >> "$GITHUB_ENV"
@@ -64,7 +62,7 @@ runs:
               RG_SHA: ${{ steps.pins.outputs.rg-sha }}
           run: |
               set -euo pipefail
-              . "$GITHUB_ACTION_PATH/../pinned-jdk/pinned.sh"
+              . "$GITHUB_ACTION_PATH/../porelo-fetch/pinned.sh"
               musl=x86_64-unknown-linux-musl.tar.gz
               pinned_fetch "https://nodejs.org/dist/v$NODE/node-v$NODE-linux-x64.tar.gz" "$NODE_SHA" \
                   target/pi-downloads/node.tar.gz
@@ -79,49 +77,38 @@ runs:
               path: target/pi-downloads
               key: pi-downloads-${{ steps.pins.outputs.node-sha }}-${{ steps.pins.outputs.fd-sha }}-${{ steps.pins.outputs.rg-sha }}
 
-        - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-          id: image
-          with:
-              path: ~/.cache/porelo-pinned/pi-builder
-              key: pi-builder-${{ steps.pins.outputs.image-digest }}
+        # Without podman the tree is built directly and no image is needed. Without skopeo, which the cached fetch needs,
+        # build-pi-tree.sh pulls the image itself by the pinned digest, with no second source, so that is said.
+        - name: Whether a container can run
+          id: podman
+          shell: bash
+          run: |
+              if command -v podman > /dev/null; then
+                  if command -v skopeo > /dev/null; then
+                      echo "there=true" >> "$GITHUB_OUTPUT"
+                  else
+                      echo "::warning::no skopeo on this runner: the builder image is pulled by podman, without cache or second source"
+                  fi
+              fi
 
-        # A saved image keeps its content but not the pinned index digest, so it is pulled by that digest once, its id
-        # recorded beside the archive, and a loaded one is used only when it has that id. Without podman the tree is
-        # built directly and no image is needed.
+        - if: steps.podman.outputs.there == 'true'
+          uses: ./.github/actions/porelo-fetch/image
+          with:
+              references: ${{ steps.pins.outputs.image }}
+              directory: ${{ runner.temp }}/pi-builder
+
         - name: The builder image
-          id: builder
+          if: steps.podman.outputs.there == 'true'
           shell: bash
           env:
               IMAGE: ${{ steps.pins.outputs.image }}
+              DIRECTORY: ${{ runner.temp }}/pi-builder
           run: |
               set -euo pipefail
-              command -v podman > /dev/null || exit 0
-              dir="$HOME/.cache/porelo-pinned/pi-builder"
-              if [ -f "$dir/image.tar" ] && [ -f "$dir/id" ]; then
-                  id="$(cat "$dir/id")"
-                  [[ $id =~ ^[0-9a-f]{64}$ ]] || { echo "::error::the cached builder's id file holds no image id"; exit 1; }
-                  podman load -q -i "$dir/image.tar" > /dev/null
-                  got="$(podman image inspect --format '{{.Id}}' "sha256:$id")" \
-                      || { echo "::error::the cached builder archive holds no image sha256:$id"; exit 1; }
-                  [ "$got" = "$id" ] || { echo "::error::the cached builder is $got, recorded as $id"; exit 1; }
-                  echo "$IMAGE taken from the cache as sha256:$id" >&2
-              else
-                  podman pull -q "$IMAGE" > /dev/null
-                  id="$(podman image inspect --format '{{.Id}}' "$IMAGE")"
-                  [[ $id =~ ^[0-9a-f]{64}$ ]] || { echo "::error::podman named no image id for $IMAGE: '$id'"; exit 1; }
-                  rm -rf "$dir"
-                  mkdir -p "$dir"
-                  podman save -q --format oci-archive -o "$dir/image.tar" "sha256:$id"
-                  echo "$id" > "$dir/id"
-                  echo "saved=true" >> "$GITHUB_OUTPUT"
-              fi
+              bash "$GITHUB_ACTION_PATH/../porelo-fetch/porelo-image.sh" load "$IMAGE" "$DIRECTORY"
+              id="$(podman image inspect --format '{{.Id}}' "${IMAGE%:*@*}@${IMAGE#*@}")"
+              [[ $id =~ ^[0-9a-f]{64}$ ]] || { echo "::error::podman named no image id for $IMAGE: '$id'"; exit 1; }
               echo "PI_BUILDER_IMAGE_ID=sha256:$id" >> "$GITHUB_ENV"
-
-        - if: steps.image.outputs.cache-hit != 'true' && steps.builder.outputs.saved == 'true'
-          uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-          with:
-              path: ~/.cache/porelo-pinned/pi-builder
-              key: pi-builder-${{ steps.pins.outputs.image-digest }}
 
         - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
           id: npm
