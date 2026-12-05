@@ -8,8 +8,8 @@ Priority: optional
 Architecture: amd64
 Maintainer: fuin.org <info@fuin.org>
 Homepage: https://github.com/porelo-ai/porelo
-# The native binary links against both; jdeb does not read it to find out. NativeLinkageCheck
-# holds these floors to the binary. Both protocol bounds name the agent contract version this
+# The native binary links against both; jdeb does not read it to find out. porelo-release's
+# check-linkage holds these floors to the binary. Both protocol bounds name the agent contract version this
 # adapter describes: Porelo refuses a version it does not speak, older or newer.
 Depends: porelo (>= [[porelo.package.floor]]), porelo-agent-protocol (= [[agent.protocol.version]]), libc6 (>= [[package.glibc.floor]]), zlib1g (>= 1:[[package.zlib.floor]])
 # What the setup script and Tasks1.Installable() list: every package providing it is an agent a

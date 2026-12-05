@@ -1,8 +1,8 @@
 package org.fuin.porelo.agent.impl.pi;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.fuin.porelo.agent.impl.pi.PackageVersionCheck.newest;
-import static org.fuin.porelo.agent.impl.pi.PackageVersionCheck.run;
+import static org.fuin.porelo.agent.impl.pi.BuiltPackages.newest;
+import static org.fuin.porelo.agent.impl.pi.BuiltPackages.run;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
  * <p>Porelo refuses an agent describing a contract version it does not speak, older or newer. The
  * packages therefore require exactly {@link AgentContracts#AGENT}'s version. A package that allows
  * another installs beside a Porelo that refuses it at the first task. Run by the {@code dist}
- * profile after jdeb and the rpm plugin, like {@link PackageVersionCheck}.
+ * profile after jdeb and the rpm plugin.
  */
 class PackageProtocolCheck {
 
