@@ -13,6 +13,7 @@ import org.fuin.porelo.agent.api.LogFormatter;
 import org.fuin.porelo.agent.api.RunRequest;
 import org.fuin.porelo.agent.api.ToolEvent;
 import org.fuin.porelo.agent.api.YamlAgent;
+import org.fuin.porelo.agent.support.PiFamilyJsonFormatter;
 import org.fuin.porelo.wire.adapter.AdapterDescription;
 import org.jspecify.annotations.Nullable;
 
@@ -114,12 +115,12 @@ public final class PiAgent extends YamlAgent {
 
     @Override
     public LogFormatter logFormatter() {
-        return new PiJsonFormatter();
+        return new PiFamilyJsonFormatter();
     }
 
     @Override
     public @Nullable AgentEnd ended(String line) {
-        return PiJsonFormatter.ended(line);
+        return PiFamilyJsonFormatter.ended(line);
     }
 
     /**
