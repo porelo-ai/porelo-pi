@@ -1,5 +1,6 @@
 package org.fuin.porelo.agent.impl.pi;
 
+import java.util.Map;
 import org.fuin.porelo.wire.Json;
 
 /**
@@ -34,15 +35,12 @@ final class PiRoutingExtension {
      * @return File content.
      */
     static String document(String provider, String endpoint, String token) {
-        // Written as JSON literals rather than pasted into the source: a token is opaque and a
-        // stray quote in it would otherwise produce an extension that does not parse.
-        return """
-                // Written by Porelo for one task. The key here is a task-scoped token, not a
-                // credential: it is only accepted by the broker this baseUrl points at.
-                export default function (pi) {
-                    pi.registerProvider(%s, { baseUrl: %s, apiKey: %s });
-                }
-                """
-                .formatted(Json.write(provider), Json.write(endpoint), Json.write(token));
+        // JSON literals keep quotes and backslashes in task values from becoming source code.
+        return PiExtensionResources.read(
+                "agent/pi/extensions/porelo-route.ts",
+                Map.of(
+                        "provider", Json.write(provider),
+                        "endpoint", Json.write(endpoint),
+                        "token", Json.write(token)));
     }
 }

@@ -1,0 +1,7 @@
+{
+  "resources": [
+    { "glob": "agent/pi/extensions/porelo-ask.ts" },
+    { "glob": "agent/pi/extensions/porelo-route.ts" },
+    { "glob": "agent/pi/extensions/porelo-status.ts" }
+  ]
+}
