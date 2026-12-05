@@ -14,7 +14,6 @@ tree and the `.deb` and `.rpm`. What is particular here:
   is installed here, and every npm dependency is pinned by integrity hash in the lockfile.
 - **It compiles against Porelo's published agent contract**, never its sources. A change the
   contract does not allow is agreed in [porelo](https://github.com/porelo-ai/porelo) first.
-- **The documents tests** run with `-Pdocuments test`; they read the documentation, not the code.
 - **The acceptance suite** in `src/acceptance` runs as a person at a terminal on a machine with
   Porelo installed, a VM or a rented one, and needs an OpenRouter key and a model in
   `PORELO_E2E_OPENROUTER_API_KEY` and `PORELO_E2E_MODEL`; [`build.md`](build.md#acceptance) says how.
