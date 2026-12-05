@@ -134,7 +134,7 @@ public final class PiAgent extends YamlAgent {
     }
 
     /**
-     * Entry point of the {@code porelo-agent-pi} binary.
+     * Entry point of the Pi {@code adapter} binary.
      *
      * @param args Command line arguments.
      */

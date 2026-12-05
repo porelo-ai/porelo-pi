@@ -147,11 +147,9 @@ install:
     # no single URL to pin. Verification happens once where the package is built, against a lockfile
     # that pins every dependency by integrity hash, and the image build then downloads nothing.
     #
-    # Named beside the agent's binary rather than by absolute path, so an account that runs its own
-    # copy of the agent copies its own tree into the image, not the machine's. The package puts it
-    # there, in pi/ under the agents directory.
+    # A relative source keeps an account-local adapter paired with its own tree.
     packaged:
-        - source: pi/pi-tree.tar.gz
+        - source: pi-tree.tar.gz
           target: /opt
     as_root:
         - "# Pi runs from the tree copied in above. fd and rg come with it and go on PATH, where Pi looks"

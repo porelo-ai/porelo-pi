@@ -77,17 +77,18 @@ class PiAgentTest {
     @Test
     void shipsItsTreeBesideItsBinary() throws IOException {
 
-        // Relative to the binary, the tree follows the agent into an account's own directory; an
-        // absolute path would copy the machine's tree whichever copy of the agent ran.
+        // A relative source keeps an account-local adapter paired with its own tree.
         assertThat(agent.definition().packaged())
                 .extracting(PackagedTree::source)
-                .containsExactly("pi/pi-tree.tar.gz");
-        // And both packages put it there, beside the binary they install.
+                .containsExactly("pi-tree.tar.gz");
+        // Both packages must preserve the relative source when installing the executable.
         final String pom = Files.readString(Path.of("pom.xml"));
         assertThat(pom)
-                .contains("<prefix>${agent.install.dir}/pi</prefix>")
-                .contains("<name>${agent.install.dir}/pi/pi-tree.tar.gz</name>")
-                .doesNotContain("/usr/share/porelo/agents/pi");
+                .contains("<agent.install.dir>/usr/libexec/porelo/adapters/pi</agent.install.dir>")
+                .contains("<prefix>${agent.install.dir}</prefix>")
+                .contains("<dst>${agent.install.dir}/adapter</dst>")
+                .contains("<name>${agent.install.dir}/pi-tree.tar.gz</name>")
+                .contains("<name>${agent.install.dir}/adapter</name>");
     }
 
     @Test

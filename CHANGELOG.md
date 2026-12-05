@@ -33,6 +33,7 @@ entry rather than a heading. One sentence per change - `git log` has the detail.
 
 ### Changed
 
+- The adapter installs as `/usr/libexec/porelo/adapters/pi/adapter`, found by Porelo by its describe.
 - The adapter describes its `agent` service at contract version 7, naming every function it serves and the `api-key`, `oauth` and `access-token` credential kinds it takes.
 - Both packages depend, beside `porelo`, on `porelo-agent-protocol` 7, the agent contract version this adapter describes, so the package manager refuses a pairing Porelo would refuse at the first task.
 - The definition says how Pi takes a reasoning effort - `--thinking {effort}` with off, minimal, low, medium, high, xhigh, max - for a Porelo that offers it at a start; an older Porelo skips it.

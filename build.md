@@ -17,11 +17,14 @@ repository the snapshot comes from. The native build needs GraalVM as `JAVA_HOME
 What the second command leaves in `target/`:
 
 ```
-porelo-agent-pi                              the adapter, run by Porelo on the host
+porelo-agent-pi                              native image, packaged as adapter
 pi-tree.tar.gz                              Pi, a Node runtime, fd and ripgrep, ~74 MB
 porelo-agent-pi_0.5.7~snapshot.0_amd64.deb
 porelo-agent-pi-0.5.7~snapshot.0-1.x86_64.rpm
 ```
+
+Both packages install `/usr/libexec/porelo/adapters/pi/adapter` and place
+`pi-tree.tar.gz` beside it. Porelo finds the adapter by its describe.
 
 **`-Pdist` needs podman**, because it builds `pi-tree.tar.gz` inside a pinned Node
 container rather than on the build machine - so no Node toolchain has to be installed

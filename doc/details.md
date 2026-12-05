@@ -13,6 +13,11 @@ the `api-key`, `oauth` and `access-token` credential kinds it takes.
 - **Porelo refuses an agent describing a contract version it does not speak, older or newer.** Both
   packages therefore depend on exactly `porelo-agent-protocol` 7.
 
+The package installs `/usr/libexec/porelo/adapters/pi/adapter`, found by Porelo by its
+describe. Its tree, `pi-tree.tar.gz`, is resolved relative to the executable. An account-local
+copy at `$XDG_DATA_HOME/porelo/adapters/pi/adapter` shadows the packaged adapter and uses
+its own tree beside it.
+
 ## The providers
 
 - **OpenRouter and GitHub Copilot are the two providers measured with Pi.**

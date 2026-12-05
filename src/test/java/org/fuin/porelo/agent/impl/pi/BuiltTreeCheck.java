@@ -42,7 +42,7 @@ class BuiltTreeCheck {
 
     private static final Pattern TARBALL_LICENSE =
             Pattern.compile(
-                    "(?m)^Files: usr/libexec/porelo/agents/pi/pi-tree\\.tar\\.gz\\n(?:[ A-Z].*\\n)*?License: (.+)$");
+                    "(?m)^Files: usr/libexec/porelo/adapters/pi/pi-tree\\.tar\\.gz\\n(?:[ A-Z].*\\n)*?License: (.+)$");
 
     private static final Pattern RPM_LICENSE = Pattern.compile("<license>([^<]+)</license>");
 
