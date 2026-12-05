@@ -52,7 +52,7 @@ class PiCredentialExtractor implements CredentialExtractor {
             return Optional.empty();
         }
         if (auth.state() != JsonFile.State.OBJECT
-                || !auth.root().values().stream().allMatch(PiFindings::isValid)) {
+                || !auth.root().values().stream().allMatch(PiProviderRoutes::isValid)) {
             throw new AgentException(file + " cannot be read, or Pi would refuse it");
         }
         return new PiFindings()

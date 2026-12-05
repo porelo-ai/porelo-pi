@@ -36,16 +36,13 @@ final class PiFindings implements Finder {
     private static final String AUTH_FILE = "auth.json";
     private static final String MODELS_FILE = "models.json";
     private static final String SETTINGS_FILE = "settings.json";
-    private static final String COPILOT = "github-copilot";
-    private static final String OPENROUTER = "openrouter";
-    private static final String ANTHROPIC = "anthropic";
-
-    /** Providers Porelo declares under Pi's same id, in the order of Pi's own default models. */
-    private static final List<String> PROVIDERS =
-            List.of(ANTHROPIC, "openai", "google", COPILOT, OPENROUTER);
 
     /** The ones of them whose Pi sign-in Porelo can use: the others' entries are API keys. */
-    private static final Set<String> SIGN_IN_PROVIDERS = Set.of(ANTHROPIC, COPILOT, OPENROUTER);
+    private static final Set<String> SIGN_IN_PROVIDERS =
+            Set.of(
+                    PiProviderRoutes.ANTHROPIC,
+                    PiProviderRoutes.COPILOT,
+                    PiProviderRoutes.OPENROUTER);
 
     /** Reads a file's text; what fails to read is a file Porelo cannot say anything about. */
     @FunctionalInterface
@@ -93,30 +90,32 @@ final class PiFindings implements Finder {
         final JsonFile auth = JsonFile.read(reader, directory.resolve(AUTH_FILE));
         final JsonFile models = JsonFile.read(reader, directory.resolve(MODELS_FILE));
         final String preferred =
-                preferredProvider(JsonFile.read(reader, directory.resolve(SETTINGS_FILE)));
-        final Map<?, ?> configured = configuredProviders(models);
+                PiProviderRoutes.preferredProvider(
+                        JsonFile.read(reader, directory.resolve(SETTINGS_FILE)));
+        final Map<?, ?> configured = PiProviderRoutes.configuredProviders(models);
 
         final boolean authUsable =
                 auth.state() == JsonFile.State.OBJECT
-                        && auth.root().values().stream().allMatch(PiFindings::isValid);
+                        && auth.root().values().stream().allMatch(PiProviderRoutes::isValid);
         final boolean modelsUsable =
                 models.state() == JsonFile.State.OBJECT
-                        && configured.values().stream().allMatch(PiFindings::isValidProvider);
+                        && configured.values().stream().allMatch(PiProviderRoutes::isValidProvider);
         // A file that cannot be read may move any provider elsewhere, so no key beside it is sure.
         final boolean modelsKnown =
                 models.state() == JsonFile.State.OBJECT || models.state() == JsonFile.State.ABSENT;
-        final List<Route> routes = new ArrayList<>();
+        final List<PiProviderRoutes.Route> routes = new ArrayList<>();
         if (authUsable) {
             auth.root()
                     .forEach(
                             (provider, entry) ->
                                     routes.add(
-                                            new Route(
+                                            new PiProviderRoutes.Route(
                                                     provider,
                                                     fromAuth(
                                                             auth.path(),
                                                             modelsKnown
-                                                                    ? portable(provider, configured)
+                                                                    ? PiProviderRoutes.portable(
+                                                                            provider, configured)
                                                                     : "",
                                                             entry))));
         }
@@ -127,19 +126,21 @@ final class PiFindings implements Finder {
                                 && entry instanceof Map<?, ?> map
                                 && map.get("apiKey") instanceof String key) {
                             routes.add(
-                                    new Route(
+                                    new PiProviderRoutes.Route(
                                             provider,
                                             fromKey(
                                                     models.path(),
-                                                    portable(provider, configured),
+                                                    PiProviderRoutes.portable(provider, configured),
                                                     key,
                                                     false)));
                         }
                     });
         }
         routes.stream()
-                .sorted(Comparator.comparingInt(route -> rank(route.provider(), preferred)))
-                .map(Route::finding)
+                .sorted(
+                        Comparator.comparingInt(
+                                route -> PiProviderRoutes.rank(route.provider(), preferred)))
+                .map(PiProviderRoutes.Route::finding)
                 .forEach(findings::add);
         if (auth.state() != JsonFile.State.ABSENT && !authUsable) {
             findings.add(cannotSay(auth.path()));
@@ -148,63 +149,6 @@ final class PiFindings implements Finder {
             findings.add(cannotSay(models.path()));
         }
         return List.copyOf(findings);
-    }
-
-    private static Map<?, ?> configuredProviders(final JsonFile models) {
-        return models.root().get("providers") instanceof Map<?, ?> providers ? providers : Map.of();
-    }
-
-    /** Pi rejects the whole file for a key that is empty or no text. */
-    private static boolean isValidProvider(final Object entry) {
-        return !(entry instanceof Map<?, ?> map)
-                || !map.containsKey("apiKey")
-                || isSet(map.get("apiKey"));
-    }
-
-    /**
-     * Returns the name a credential goes by: a provider moved to another address is none Porelo
-     * has, whichever file holds its key, which the empty name says.
-     */
-    private static Object portable(final Object provider, final Map<?, ?> configured) {
-        return configured.get(provider) instanceof Map<?, ?> map && map.containsKey("baseUrl")
-                ? ""
-                : provider;
-    }
-
-    /** Pi takes a default only with its model. */
-    private static @Nullable String preferredProvider(final JsonFile settings) {
-        return settings.root().get("defaultProvider") instanceof String provider
-                        && settings.root().get("defaultModel") instanceof String
-                ? provider
-                : null;
-    }
-
-    /** One entry that fails this makes Pi refuse the whole file, measured on 1.4.0. */
-    static boolean isValid(final Object entry) {
-        if (!(entry instanceof Map<?, ?> map)) {
-            return false;
-        }
-        return switch (String.valueOf(map.get("type"))) {
-            case "api_key" ->
-                    (map.get("key") == null || map.get("key") instanceof String)
-                            && (map.get("env") == null
-                                    || map.get("env") instanceof Map<?, ?> env
-                                            && env.values().stream()
-                                                    .allMatch(String.class::isInstance));
-            case "oauth" ->
-                    map.get("access") instanceof String
-                            && map.get("refresh") instanceof String
-                            && map.get("expires") instanceof Number;
-            default -> false;
-        };
-    }
-
-    private static int rank(final Object provider, final @Nullable String preferred) {
-        if (provider.equals(preferred)) {
-            return -1;
-        }
-        final int index = PROVIDERS.indexOf(provider);
-        return index < 0 ? PROVIDERS.size() : index;
     }
 
     private static Finding fromAuth(final Path file, final Object provider, final Object entry) {
@@ -225,7 +169,7 @@ final class PiFindings implements Finder {
         if (key.isBlank() || !command && key.indexOf('$') >= 0) {
             return cannotSay(file);
         }
-        final boolean known = PROVIDERS.contains(provider);
+        final boolean known = PiProviderRoutes.PROVIDERS.contains(provider);
         return signedIn(
                 file,
                 stored && known && !command,
@@ -238,14 +182,15 @@ final class PiFindings implements Finder {
         if (!SIGN_IN_PROVIDERS.contains(provider)) {
             return signedIn(file, false, null, null);
         }
-        if (provider.equals(OPENROUTER)) {
-            return signedIn(file, true, OPENROUTER, Kind.API_KEY);
+        if (provider.equals(PiProviderRoutes.OPENROUTER)) {
+            return signedIn(file, true, PiProviderRoutes.OPENROUTER, Kind.API_KEY);
         }
-        if (provider.equals(COPILOT)) {
+        if (provider.equals(PiProviderRoutes.COPILOT)) {
             if (isSet(entry.get("enterpriseUrl"))) {
                 return signedIn(file, false, null, Kind.SUBSCRIPTION);
             }
-            return signedIn(file, isSet(entry.get("refresh")), COPILOT, Kind.SUBSCRIPTION);
+            return signedIn(
+                    file, isSet(entry.get("refresh")), PiProviderRoutes.COPILOT, Kind.SUBSCRIPTION);
         }
         return signedIn(file, true, provider.toString(), Kind.SUBSCRIPTION);
     }
@@ -263,12 +208,9 @@ final class PiFindings implements Finder {
         return new Finding(What.SIGN_IN, file.toString(), SignedIn.CANNOT_SAY, null, null, null);
     }
 
-    private static boolean isSet(final @Nullable Object value) {
+    static boolean isSet(final @Nullable Object value) {
         return value instanceof String text && !text.isBlank();
     }
-
-    /** One provider's finding, kept with its name only to put it in order. */
-    private record Route(Object provider, Finding finding) {}
 
     /** A JSON file, read once; a value it holds never leaves this class. */
     record JsonFile(Path path, State state, Map<?, ?> root) {
