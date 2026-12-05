@@ -17,6 +17,10 @@ the `api-key`, `oauth` and `access-token` credential kinds it takes.
 
 - **OpenRouter and GitHub Copilot are the two providers measured with Pi.**
 - **A Copilot model Pi's catalogue does not list is answered with `400`.**
+- **`porelo vault import pi --provider <provider>` copies what Pi holds for one provider** as that provider's
+  record: `api-key`, `oauth` for Anthropic, `access-token` for GitHub Copilot, a sign-in with its end. Porelo
+  never renews an import: the copy shares its refresh token with Pi's own sign-in, which a renewal would end, so
+  the record keeps neither that token nor the renewal client. Import again once it ends.
 
 ## The GitHub Copilot grant
 
