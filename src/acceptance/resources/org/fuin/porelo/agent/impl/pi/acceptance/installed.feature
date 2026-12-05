@@ -13,6 +13,16 @@ Feature: The published package on a clean machine
         Then it exits zero
         And a script running "porelo agents" mentions "pi"
 
+    Scenario: the installed agent describes its service as every adapter does
+        # Porelo asks this before any call, calls no function it leaves out and refuses another
+        # contract version; asked of the native binary, whose image must carry the contract.
+        When a script runs "/usr/libexec/porelo/agents/porelo-agent-pi describe"
+        Then it exits zero
+        And its output contains '"adapter":"pi"'
+        And its output contains '"name":"agent","contract":"Agent","version":7'
+        And its output contains '"image-layer","headless"'
+        And its output contains '"credentialKinds":["api-key","oauth","access-token"]'
+
     Scenario: a person sees the agent by its name and its label
         Given a terminal on the machine
         When I run "porelo agents"

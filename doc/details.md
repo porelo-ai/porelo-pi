@@ -1,5 +1,18 @@
 # Pi for Porelo in detail
 
+## What the agent describes
+
+The adapter describes its `agent` service at contract version 7, naming every function it serves and
+the `api-key`, `oauth` and `access-token` credential kinds it takes.
+
+- **The adapter name is `pi`.** The common `org.fuin.porelo.Adapter1.Describe` answers the service's
+  contract, version, functions and credential kinds.
+- **The functions are `definition`, `build-command`, `extract-credential`, `find`, `container-setup`,
+  `format-log`, `ended`, `tool-events`, `image-layer` and `headless`.** A function the describe leaves
+  out is refused without calling the adapter.
+- **Porelo refuses an agent describing a contract version it does not speak, older or newer.** Both
+  packages therefore depend on exactly `porelo-agent-protocol` 7.
+
 ## The providers
 
 - **OpenRouter and GitHub Copilot are the two providers measured with Pi.**

@@ -24,9 +24,9 @@ import org.jspecify.annotations.Nullable;
 class PiCredentialExtractor implements CredentialExtractor {
 
     private static final String AUTH_FILE = "auth.json";
-    private static final String API_KEY = "api-key";
-    private static final String OAUTH = "oauth";
-    private static final String ACCESS_TOKEN = "access-token";
+    static final String API_KEY = "api-key";
+    static final String OAUTH = "oauth";
+    static final String ACCESS_TOKEN = "access-token";
     private static final String ANTHROPIC = "anthropic";
     private static final String COPILOT = "github-copilot";
 
