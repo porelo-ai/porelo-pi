@@ -138,6 +138,7 @@ jobs:
               env:
                   COMPONENTS: ${{ steps.follow.outputs.components }}
               run: |
+                  bill_status=0
                   set --
                   for component in $COMPONENTS; do
                       set -- "$@" --expect-moved "$component"
@@ -146,8 +147,13 @@ jobs:
                       target/porelo-agent-pi.cdx.json \
                       https://fuinorg.jfrog.io/artifactory/porelo-dist-deb/pool/main/p/porelo-agent-pi/porelo-agent-pi.cdx.json \
                       "$@" \
-                      > target/bill-change.txt 2>&1 \
-                      || echo "STOP=third-party components or licenses changed" >> "$GITHUB_ENV"
+                      > target/bill-change.txt 2>&1 || bill_status=$?
+                  # 1 is a change a person must look at; 2 a bill that could not be read, never the same as a change.
+                  case "$bill_status" in
+                      0) ;;
+                      1) echo "STOP=third-party components or licenses changed" >> "$GITHUB_ENV" ;;
+                      *) echo "STOP=the published bill could not be compared" >> "$GITHUB_ENV" ;;
+                  esac
                   # In a file as well, so the pull request can carry it rather than only the run log.
                   cat target/bill-change.txt
 
