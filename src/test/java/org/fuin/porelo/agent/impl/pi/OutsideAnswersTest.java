@@ -17,6 +17,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.yaml.snakeyaml.Yaml;
@@ -161,6 +162,100 @@ class OutsideAnswersTest {
         } finally {
             server.stop(0);
         }
+    }
+
+    @Test
+    void aPublishedRpmRefusesTheReleaseAndOnlyANotFoundLetsItGoOn(@TempDir final Path dir)
+            throws Exception {
+        final List<String> steps = runs(".github/workflows/build.yml", "Publish the packages");
+        assertThat(steps).as("the publish step of the build and the release job").hasSize(2);
+        copyScripts(dir);
+        final Path target = Files.createDirectories(dir.resolve("target"));
+        Files.writeString(target.resolve("x_1.0.0.deb"), "marker-deb");
+        Files.writeString(target.resolve("x-1.0.0.rpm"), "marker-rpm");
+        Files.writeString(target.resolve("porelo-agent-pi.cdx.json"), "{}");
+
+        for (final int rpm : new int[] {200, 404, 403}) {
+            final AtomicInteger puts = new AtomicInteger();
+            final HttpServer server = answering(rpm, puts);
+            try {
+                final Result run =
+                        run(
+                                dir,
+                                steps.get(1),
+                                Map.of(
+                                        "JF_URL",
+                                        "http://127.0.0.1:" + server.getAddress().getPort(),
+                                        "CHANNEL",
+                                        "releases",
+                                        "JF_ACCESS_TOKEN",
+                                        TOKEN));
+
+                if (rpm == 404) {
+                    assertThat(run.exit())
+                            .as("exit on an rpm not found:%n%s", run.output())
+                            .isZero();
+                    assertThat(puts.get())
+                            .as("uploads after an rpm not found: deb, rpm and the bill twice")
+                            .isEqualTo(4);
+                    continue;
+                }
+                assertThat(run.exit())
+                        .as("exit on an rpm read answered %d:%n%s", rpm, run.output())
+                        .isNotZero();
+                assertThat(run.output())
+                        .as("what the release says on an rpm read answered %d", rpm)
+                        .contains(
+                                rpm == 200
+                                        ? "published already: x-1.0.0.rpm"
+                                        : "HTTP 403: marker-403")
+                        .doesNotContain(TOKEN);
+                assertThat(puts.get()).as("uploads after an rpm read answered %d", rpm).isZero();
+            } finally {
+                server.stop(0);
+            }
+        }
+    }
+
+    /**
+     * A stand-in Artifactory with an empty release index, the given answer for the rpm's storage
+     * path, and a 201 for every upload, which it counts.
+     */
+    private static HttpServer answering(final int rpm, final AtomicInteger puts)
+            throws IOException {
+        final HttpServer server =
+                HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+        server.createContext(
+                "/",
+                exchange -> {
+                    final String path = exchange.getRequestURI().getPath();
+                    final int status;
+                    if ("PUT".equals(exchange.getRequestMethod())) {
+                        puts.incrementAndGet();
+                        status = 201;
+                    } else if (path.endsWith("/api/storage/porelo-dist-rpm/releases/x-1.0.0.rpm")) {
+                        status = rpm;
+                    } else if (path.endsWith("/dists/releases/main/binary-amd64/Packages")) {
+                        status = 200;
+                    } else {
+                        status = 400;
+                    }
+                    final byte[] body =
+                            (status >= 400
+                                            ? "{\"errors\":[{\"status\":"
+                                                    + status
+                                                    + ",\"message\":\"marker-"
+                                                    + status
+                                                    + "\"}]}"
+                                            : "{}")
+                                    .getBytes(StandardCharsets.UTF_8);
+                    exchange.sendResponseHeaders(status, body.length);
+                    try (OutputStream out = exchange.getResponseBody()) {
+                        out.write(body);
+                    }
+                });
+        server.start();
+        return server;
     }
 
     /**
