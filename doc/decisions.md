@@ -30,6 +30,7 @@ Ordered by what each decision covers; when one was taken, `git log` answers.
 | The build | [Actions run from a commit, and Dependabot moves them](#actions-run-from-a-commit-and-dependabot-moves-them) - every `uses:` by commit, GraalVM by Porelo's pin, checked by `check-actions` |
 | The build | [What an update takes, and when](#what-an-update-takes-and-when) - three days old and still the newest, one pull request per run, a real model call |
 | The build | [The bill generator is installed from its own lockfile, not resolved at build time](#the-bill-generator-is-installed-from-its-own-lockfile-not-resolved-at-build-time) - and neither it nor npm's cache is shipped |
+| The build | [An acceptance leg rides out Central's rate limit](#an-acceptance-leg-rides-out-centrals-rate-limit) - the suite comes from the build job's cache, a leg asks nothing anew, and a 429 is retried eight times |
 | The build | [NullAway comes from `porelo-parent`](#nullaway-comes-from-porelo-parent) - one compiler configuration for every repository; `.mvn/jvm.config` stays here |
 | The build | [No check requires a changelog entry](#no-check-requires-a-changelog-entry) - requiring one belongs to Porelo's changelog check, on logchange |
 | Accepted risk | [A key typed into `/login` in a task is the agent's](#pis-directory-is-outside-the-home-its-sign-in-stores-roots) - Pi receives it in memory before its store refuses it |
@@ -522,6 +523,27 @@ those; `cacache` asks for `^10.2.2` and gets 14, which needs Node 18, 20 or 22 a
 pinned Node is 22. Measured: the generator installs from the new lock and writes the same bill. Drop
 the overrides when the generator moves to `@cyclonedx/cyclonedx-npm` 7, which drops `libxmljs2` and
 with it both packages.
+
+## An acceptance leg rides out Central's rate limit
+
+**A leg failed on HTTP 429 from Maven Central** while its Cucumber half, run by Maven on the runner,
+fetched the suite's dependencies. Three things answer it:
+
+- **The build job resolves the suite** (`-Pacceptance`, Failsafe loaded, no test run) before it saves
+  the Maven cache that both legs restore, so each artifact is fetched once per run, not once per leg.
+- **A leg runs Maven without `-U`.** The build job of the same run asked for everything anew; a leg
+  asking again would send the metadata of every version range the suite's dependencies declare, such
+  as the range in a BouncyCastle pom, to Central once more.
+- **A 429 is retried eight times**, `aether.connector.http.retryHandler.count=8` in `.mvn/jvm.config`.
+  Measured on Maven 3.9.15 (resolver 1.9.27) against a stand-in repository answering 429: by default the
+  resolver retries a 429 three times, waiting 5, 10 and 15 seconds, and fails on the fourth; a
+  `Retry-After` of one second was waited instead; with the count at 8, read from `.mvn/jvm.config`,
+  five 429s in a row passed after waits of 5 to 25 seconds. Computed from that 5-second step, eight
+  retries wait up to 180 seconds for one request, and an artifact and its checksum are two requests.
+
+**What it costs:** the count holds for every Maven call of the repository, local and CI, not only a
+leg's. A request Central refuses for longer than three minutes still fails the build, now after a wait
+instead of at once. How a long `Retry-After` is bounded was not measured.
 
 ## NullAway comes from `porelo-parent`
 
