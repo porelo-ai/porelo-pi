@@ -104,6 +104,10 @@
         <!-- The published contract this builds against. Nothing else of Porelo's is on the
              classpath, and no checkout of the porelo repository is needed to build here. -->
         <porelo.version>0.5.1-SNAPSHOT</porelo.version>
+
+        <!-- The provider wire-format readers the agent's usage is read with, published by
+             porelo-adapters and versioned with it. -->
+        <porelo.agent.wire.version>0.5.1-SNAPSHOT</porelo.agent.wire.version>
         <!-- The first porelo whose definition reader takes a session directory outside the home, as pi.yaml
              names one; an older one refuses the definition whole. -->
         <porelo.package.floor>0.5.1~snapshot.317</porelo.package.floor>
@@ -196,6 +200,12 @@
         <dependency>
             <groupId>org.fuin.porelo</groupId>
             <artifactId>porelo-wire</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.fuin.porelo</groupId>
+            <artifactId>porelo-agent-wire</artifactId>
+            <version>${porelo.agent.wire.version}</version>
         </dependency>
 
         <dependency>
@@ -516,7 +526,7 @@
                             <group>Applications/System</group>
                             <!-- The adapter, and the tree it ships: the same set as the tarball's stanza in
                                  src/deb/copyright/copyright, which BuiltTreeCheck holds to the tree's bill. -->
-                            <license>GPL-3.0-or-later AND MIT AND Apache-2.0 AND BSD-3-Clause AND ISC AND BlueOak-1.0.0 AND 0BSD AND Unlicense</license>
+                            <license>GPL-3.0-or-later AND LGPL-3.0-or-later AND MIT AND Apache-2.0 AND BSD-3-Clause AND ISC AND BlueOak-1.0.0 AND 0BSD AND Unlicense</license>
                             <packager>fuin.org</packager>
                             <requires>
                                 <require>porelo &gt;= ${porelo.package.floor}</require>
@@ -568,6 +578,15 @@
                                 <entry>
                                     <name>/usr/share/licenses/${project.artifactId}/LICENSE.Apache-2.0</name>
                                     <file>${project.basedir}/LICENSE-Apache-2.0</file>
+                                    <mode>0644</mode>
+                                    <user>root</user>
+                                    <group>root</group>
+                                    <license>true</license>
+                                </entry>
+                                <!-- The classes of porelo-agent-wire in the executable are under this one. -->
+                                <entry>
+                                    <name>/usr/share/licenses/${project.artifactId}/LICENSE.LGPL-3.0</name>
+                                    <file>${project.basedir}/LICENSE-LGPL-3.0</file>
                                     <mode>0644</mode>
                                     <user>root</user>
                                     <group>root</group>

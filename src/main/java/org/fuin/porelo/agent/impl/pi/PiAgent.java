@@ -3,6 +3,7 @@ package org.fuin.porelo.agent.impl.pi;
 import java.util.List;
 import org.fuin.porelo.agent.api.AgentContracts;
 import org.fuin.porelo.agent.api.AgentEnd;
+import org.fuin.porelo.agent.api.AnswerUsage;
 import org.fuin.porelo.agent.api.ContainerSetup;
 import org.fuin.porelo.agent.api.CredentialExtractor;
 import org.fuin.porelo.agent.api.Finder;
@@ -14,6 +15,7 @@ import org.fuin.porelo.agent.api.RunRequest;
 import org.fuin.porelo.agent.api.ToolEvent;
 import org.fuin.porelo.agent.api.YamlAgent;
 import org.fuin.porelo.agent.support.PiFamilyJsonFormatter;
+import org.fuin.porelo.agent.wire.UsageReaders;
 import org.fuin.porelo.wire.adapter.AdapterDescription;
 import org.jspecify.annotations.Nullable;
 
@@ -23,6 +25,7 @@ import org.jspecify.annotations.Nullable;
  * <p>The endpoint and the token go into an extension Pi discovers, because it has no variable for
  * either; its JSON events are rendered for the log, because a raw one can hold a whole file; and
  * what it finds of itself on the host, and what an import takes, depend on what Pi's files hold.
+ * The usage of a run is read from the provider's answers its proxy saw, in the formats Pi speaks.
  * Everything else is {@code pi.yaml}. The describe names every function this class answers,
  * including those it reads from the definition.
  */
@@ -30,7 +33,7 @@ public final class PiAgent extends YamlAgent {
 
     /** Constructor. */
     public PiAgent() {
-        super("pi");
+        super("pi", UsageReaders.declaration());
     }
 
     /**
@@ -58,7 +61,8 @@ public final class PiAgent extends YamlAgent {
                         "ended",
                         "tool-events",
                         "image-layer",
-                        "headless"));
+                        "headless",
+                        "read-usage"));
     }
 
     /**
@@ -70,6 +74,13 @@ public final class PiAgent extends YamlAgent {
     @Override
     public List<String> headlessCommand(final RunRequest request) {
         return HeadlessCommandBuilder.build(definition(), request);
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public @Nullable AnswerUsage readUsage(
+            String target, String request, boolean stream, List<String> events) {
+        return UsageReaders.read(target, request, stream, events);
     }
 
     /**

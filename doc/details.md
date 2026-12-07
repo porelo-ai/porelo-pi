@@ -8,7 +8,7 @@ the `api-key`, `oauth` and `access-token` credential kinds it takes.
 - **The adapter name is `pi`.** The common `org.fuin.porelo.Adapter1.Describe` answers the service's
   contract, version, functions and credential kinds.
 - **The functions are `definition`, `build-command`, `extract-credential`, `find`, `container-setup`,
-  `format-log`, `ended`, `tool-events`, `image-layer` and `headless`.** A function the describe leaves
+  `format-log`, `ended`, `tool-events`, `image-layer`, `headless` and `read-usage`.** A function the describe leaves
   out is refused without calling the adapter.
 - **Porelo refuses an agent describing a contract version it does not speak, older or newer.** Both
   packages therefore depend on exactly `porelo-agent-protocol` 7.
@@ -53,6 +53,16 @@ its own tree beside it.
 - **Nothing else resolves.**
 
 `porelo agents --verbose` shows all of it for the installed version.
+
+## The task's usage
+
+Porelo's broker sees every request the task sends its provider and every answer, and counts what each answer
+reports, with the model and the tools called. It reads no provider's format itself. The adapter declares which
+requests generate, and reads each answer with `read-usage`, from what the broker saw, never from the agent's own
+output. Pi speaks whatever its provider does: Chat Completions, Responses, Messages or Gemini's
+generateContent. Messages report input, cache reads and writes, and output, with no reasoning count; the other three report input, cache reads, output and
+reasoning, with no cache writes.
+`porelo task status <task>` shows the sums.
 
 ## The broker's log
 
