@@ -175,8 +175,8 @@ for item in "${ITEMS[@]}"; do
         fi
         ;;
     rollback)
-        # Never moved backwards by a schedule: a verified downgrade is not what decides this.
-        stops+=("$label: $source points at $upstream, older than the pinned $pinned - to go back, dispatch with this one and version=$upstream")
+        # Never moved backwards by a schedule, and no update: nothing runs for it. To go back, dispatch with
+        # this one and version=<upstream>.
         echo "| $label | \`$pinned\` | \`$upstream\` | **not moved - older than the pin** |" >>"$SUMMARY"
         ;;
     *)

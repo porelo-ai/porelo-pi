@@ -157,7 +157,7 @@ jobs:
                   # In a file as well, so the pull request can carry it rather than only the run log.
                   cat target/bill-change.txt
 
-            # A major version, a pin older than upstream says, or an upstream that could not be asked: the
+            # A major version, or an upstream that could not be asked: the
             # rest still verified above, but nothing machines would add changes who has to decide.
             - name: What upstream said that a person decides
               if: steps.follow.outputs.stop != ''
