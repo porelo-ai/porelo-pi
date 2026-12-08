@@ -110,7 +110,7 @@
         <porelo.agent.wire.version>0.5.1-SNAPSHOT</porelo.agent.wire.version>
         <!-- The first porelo whose definition reader takes a session directory outside the home, as pi.yaml
              names one; an older one refuses the definition whole. -->
-        <porelo.package.floor>0.5.1~snapshot.317</porelo.package.floor>
+        <porelo.package.floor>0.5.1~snapshot.651</porelo.package.floor>
 
         <!-- The acceptance kit, apart from the contract: it runs on the porelo-machines porelo-parent
              manages, so it must be the kit built against that one, porelo's published snapshot. The

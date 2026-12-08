@@ -34,6 +34,7 @@ entry rather than a heading. One sentence per change - `git log` has the detail.
 
 ### Changed
 
+- Both packages depend on Porelo 0.5.1~snapshot.651 or later, the first that asks the adapter for the task's usage and reads no provider's format itself, so the package manager refuses an older Porelo.
 - The adapter installs as `/usr/libexec/porelo/adapters/pi/adapter`, found by Porelo by its describe.
 - The adapter describes its `agent` service at contract version 7, naming every function it serves and the `api-key`, `oauth` and `access-token` credential kinds it takes.
 - Both packages depend, beside `porelo`, on `porelo-agent-protocol` 7, the agent contract version this adapter describes, so the package manager refuses a pairing Porelo would refuse at the first task.
