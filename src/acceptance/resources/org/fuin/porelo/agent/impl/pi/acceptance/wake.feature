@@ -29,7 +29,8 @@ Feature: Pi is woken at rest, and never while its ask dialog is open
         # A run where the dialog never comes shows what Pi showed instead.
         Then within 120 seconds this script exits zero:
             """
-            screen=$(podman exec --user root "$(porelo task status wake --json | grep -o '"name": *"[^"]*"' | head -n 1 | cut -d'"' -f4)" tmux -S /run/porelo-tmux/tmux capture-pane -p -t porelo)
+            container=$(porelo task status wake --json | python3 -c 'import json, sys; print(json.load(sys.stdin)["container"])') || { echo "task status wake --json names no container"; exit 1; }
+            screen=$(podman exec --user root "$container" tmux -S /run/porelo-tmux/tmux capture-pane -p -t porelo)
             printf '%s\n' "$screen" | tail -n 12 | grep -qF 'Pi asks you' && exit 0
             printf 'screen, last lines:\n'; printf '%s\n' "$screen" | grep -v '^ *$' | tail -25
             exit 1
@@ -38,7 +39,8 @@ Feature: Pi is woken at rest, and never while its ask dialog is open
         Then it exits zero
         Then within 60 seconds this script exits zero:
             """
-            podman exec "$(porelo task status wake --json | grep -o '"name": *"[^"]*"' | head -n 1 | cut -d'"' -f4)" sh -c 'find /run/porelo/mail/inbox/new /run/porelo/mail/inbox/cur -type f | grep -q .'
+            container=$(porelo task status wake --json | python3 -c 'import json, sys; print(json.load(sys.stdin)["container"])') || { echo "task status wake --json names no container"; exit 1; }
+            podman exec "$container" sh -c 'find /run/porelo/mail/inbox/new /run/porelo/mail/inbox/cur -type f | grep -q .'
             """
         # The daemon's message watcher passes every 5 seconds while idle: three of its passes go by with the dialog
         # open before the screen is read.
