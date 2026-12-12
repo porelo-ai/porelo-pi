@@ -15,7 +15,7 @@
 
     <groupId>org.fuin.porelo</groupId>
     <artifactId>porelo-agent-pi</artifactId>
-    <version>0.5.9-SNAPSHOT</version>
+    <version>0.5.11-SNAPSHOT</version>
     <name>Porelo Agent Pi</name>
     <description>Porelo agent for Pi</description>
 
@@ -47,7 +47,7 @@
         <!-- The Pi version this package ships. Filtered into pi.yaml, and carried in the
              package description so 'dpkg -s' and 'rpm -qi' answer it. Bumping it means
              regenerating the lockfile beside package.json. Not part of the package version. -->
-        <agent.cli.version>1.5.2</agent.cli.version>
+        <agent.cli.version>1.8.0</agent.cli.version>
 
         <!-- What this agent's update differs in, read by Porelo's release tool beside the pin.
              The relock image is written out because the tool reads this file uninterpolated;
@@ -63,8 +63,8 @@
         <pin.node.image.digest>sha256:e9f565d32859f0cbfb52125eafe8be39390f24dac302dc3cdf566e8ba3ab21ee</pin.node.image.digest>
         <pin.fd.version>10.5.2</pin.fd.version>
         <pin.fd.sha256>7e2d07fa2b8807642aaec67b7e2972a9fbe4db26fcb340a7372392db42b26694</pin.fd.sha256>
-        <pin.rg.version>15.2.0</pin.rg.version>
-        <pin.rg.sha256>33e15bcf1624b25cdd2a55813a47a2f95dbe126268203e76aa6a585d1e7b149c</pin.rg.sha256>
+        <pin.rg.version>16.0.0</pin.rg.version>
+        <pin.rg.sha256>54268ab4643c00a290a29b0086066d64b3f56236dd805ec64629a86f9bd29fd0</pin.rg.sha256>
 
         <porelo.release.agent>Pi</porelo.release.agent>
         <porelo.release.definition>src/main/resources/agent/pi.yaml</porelo.release.definition>
