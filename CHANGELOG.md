@@ -35,6 +35,7 @@ entry rather than a heading. One sentence per change - `git log` has the detail.
 
 ### Changed
 
+- The adapter builds against `porelo-wire-adapter` beside `porelo-wire`, since Porelo moved the adapter protocol into an artifact of its own; the package's copyright names both, under Apache-2.0.
 - ripgrep pinned to 16.0.0 (was 15.2.0).
 - Both packages depend on Porelo 0.5.1~snapshot.651 or later, the first that asks the adapter for the task's usage and reads no provider's format itself, so the package manager refuses an older Porelo.
 - The adapter installs as `/usr/libexec/porelo/adapters/pi/adapter`, found by Porelo by its describe.
