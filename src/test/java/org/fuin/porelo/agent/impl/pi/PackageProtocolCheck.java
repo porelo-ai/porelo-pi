@@ -15,10 +15,10 @@ import org.junit.jupiter.api.Test;
  * Whether the built packages depend on a Porelo speaking the agent contract this adapter describes,
  * read from the packages.
  *
- * <p>Porelo refuses an agent describing a contract version it does not speak, older or newer. The
- * packages therefore require exactly {@link AgentContracts#AGENT}'s version. A package that allows
- * another installs beside a Porelo that refuses it at the first task. Run by the {@code dist}
- * profile after jdeb and the rpm plugin.
+ * <p>Porelo refuses an agent describing a major of the contract it does not speak. The packages
+ * therefore require exactly {@link AgentContracts#AGENT}'s major. A package that allows another
+ * installs beside a Porelo that refuses it at the first task. Run by the {@code dist} profile after
+ * jdeb and the rpm plugin.
  */
 class PackageProtocolCheck {
 
@@ -38,7 +38,7 @@ class PackageProtocolCheck {
 
         assertThat(depends)
                 .as("the Depends of %s", deb)
-                .contains(PROTOCOL + " (= " + AgentContracts.AGENT.version() + ")");
+                .contains(PROTOCOL + " (= " + AgentContracts.AGENT.major() + ")");
         assertThat(depends)
                 .as("porelo itself among the Depends of %s", deb)
                 .anyMatch(relation -> relation.equals("porelo") || relation.startsWith("porelo ("));
@@ -60,7 +60,7 @@ class PackageProtocolCheck {
 
         assertThat(requires)
                 .as("the requirements of %s", rpm)
-                .contains(PROTOCOL + " = " + AgentContracts.AGENT.version());
+                .contains(PROTOCOL + " = " + AgentContracts.AGENT.major());
         assertThat(requires)
                 .as("porelo itself among the requirements of %s", rpm)
                 .anyMatch(line -> line.equals("porelo") || line.startsWith("porelo "));

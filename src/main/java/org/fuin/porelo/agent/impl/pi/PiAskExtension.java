@@ -1,7 +1,7 @@
 package org.fuin.porelo.agent.impl.pi;
 
 import java.util.Map;
-import org.fuin.porelo.wire.Json;
+import org.fuin.porelo.contracts.base.Json;
 
 /**
  * The extension that gives Pi a way to ask the person, one the host can see.

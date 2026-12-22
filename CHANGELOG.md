@@ -35,12 +35,13 @@ entry rather than a heading. One sentence per change - `git log` has the detail.
 
 ### Changed
 
-- The adapter builds against `porelo-wire-adapter` beside `porelo-wire`, since Porelo moved the adapter protocol into an artifact of its own; the package's copyright names both, under Apache-2.0.
+- The adapter answers Porelo over HTTP in the contract Agent 8.0 from porelo-contracts, no longer over varlink, and both packages require a Porelo that speaks it, `porelo-agent-protocol` 8.
+- The adapter builds against `porelo-wire-adapter`, since Porelo moved the adapter protocol into an artifact of its own; the package's copyright names it and `porelo-wire`, under Apache-2.0.
 - ripgrep pinned to 16.0.0 (was 15.2.0).
 - Both packages depend on Porelo 0.5.1~snapshot.651 or later, the first that asks the adapter for the task's usage and reads no provider's format itself, so the package manager refuses an older Porelo.
 - The adapter installs as `/usr/libexec/porelo/adapters/pi/adapter`, found by Porelo by its describe.
-- The adapter describes its `agent` service at contract version 7, naming every function it serves and the `api-key`, `oauth` and `access-token` credential kinds it takes.
-- Both packages depend, beside `porelo`, on `porelo-agent-protocol` 7, the agent contract version this adapter describes, so the package manager refuses a pairing Porelo would refuse at the first task.
+- The adapter describes its `agent` service in the contract Agent 8.0, naming every function it serves and the `api-key`, `oauth` and `access-token` credential kinds it takes.
+- Both packages depend, beside `porelo`, on `porelo-agent-protocol` 8, the major of the agent contract this adapter describes, so the package manager refuses a pairing Porelo would refuse at the first task.
 - The definition says how Pi takes a reasoning effort - `--thinking {effort}` with off, minimal, low, medium, high, xhigh, max - for a Porelo that offers it at a start; an older Porelo skips it.
 - An unattended task's log shows each tool call with its key input - a command's first line, a file's path, a search's pattern - and each result by whether it failed, with its first line or its size - a failure with its first three lines, so its cause shows - never the whole output; no other argument, which may be a file's content or a secret, is shown.
 - An unattended task's log shows what Pi says and does and no event as raw JSON: an event it does not know is left out, and one that reports an error or a warning - by its type, level, status or a flag, or an error it carries - is always shown as such, on one line.

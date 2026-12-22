@@ -2,16 +2,16 @@
 
 ## What the agent describes
 
-The adapter describes its `agent` service at contract version 7, naming every function it serves and
+The adapter describes its `agent` service at contract version 8.0, naming every function it serves and
 the `api-key`, `oauth` and `access-token` credential kinds it takes.
 
-- **The adapter name is `pi`.** The common `org.fuin.porelo.Adapter1.Describe` answers the service's
+- **The adapter name is `pi`.** `Describe` of the common `Adapter` contract answers the service's
   contract, version, functions and credential kinds.
 - **The functions are `definition`, `build-command`, `extract-credential`, `find`, `container-setup`,
   `format-log`, `ended`, `tool-events`, `image-layer`, `headless` and `read-usage`.** A function the describe leaves
   out is refused without calling the adapter.
-- **Porelo refuses an agent describing a contract version it does not speak, older or newer.** Both
-  packages therefore depend on exactly `porelo-agent-protocol` 7.
+- **Porelo refuses an agent describing a major of the contract it does not speak, older or newer.** Both
+  packages therefore depend on exactly `porelo-agent-protocol` 8.
 
 The package installs `/usr/libexec/porelo/adapters/pi/adapter`, found by Porelo by its
 describe. Its tree, `pi-tree.tar.gz`, is resolved relative to the executable. An account-local

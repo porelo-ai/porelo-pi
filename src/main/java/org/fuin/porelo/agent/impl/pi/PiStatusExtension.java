@@ -1,7 +1,7 @@
 package org.fuin.porelo.agent.impl.pi;
 
 import java.util.Map;
-import org.fuin.porelo.wire.Json;
+import org.fuin.porelo.contracts.base.Json;
 
 /**
  * The extension that lets the host see whether Pi is working, idle, or waiting for a person.
