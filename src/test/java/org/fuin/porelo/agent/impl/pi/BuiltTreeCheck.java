@@ -2,18 +2,24 @@ package org.fuin.porelo.agent.impl.pi;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -45,6 +51,9 @@ class BuiltTreeCheck {
                     "(?m)^Files: usr/libexec/porelo/adapters/pi/pi-tree\\.tar\\.gz\\n(?:[ A-Z].*\\n)*?License: (.+)$");
 
     private static final Pattern RPM_LICENSE = Pattern.compile("<license>([^<]+)</license>");
+
+    private static final List<String> ATTRIBUTION =
+            List.of("http-referer", "x-openrouter-title", "x-openrouter-categories");
 
     @TempDir Path dir;
 
@@ -162,6 +171,30 @@ class BuiltTreeCheck {
                 .contains("answer: no person is attending");
     }
 
+    // Harm: a task's requests count for Pi at the provider though a person was told they do not.
+    @Test
+    void aTasksPiSendsTheProviderNoAttribution() throws IOException, InterruptedException {
+        assertThat(requestHeaders("openrouter", "z-ai/glm-5.3-flash"))
+                .as("the headers of a task's request")
+                .contains("authorization")
+                .doesNotContainAnyElementsOf(ATTRIBUTION);
+        // A sub-agent's Pi finds no extension by itself; it is given the route's alone.
+        assertThat(
+                        requestHeaders(
+                                "openrouter",
+                                "z-ai/glm-5.3-flash",
+                                "--no-extensions",
+                                "-e",
+                                dir.resolve("agent/extensions/porelo-route.ts").toString()))
+                .as("the headers of a sub-agent's request")
+                .contains("authorization")
+                .doesNotContainAnyElementsOf(ATTRIBUTION);
+        assertThat(requestHeaders("github-copilot", "gpt-5.6-terra"))
+                .as("the headers of a request to a provider Pi sends no attribution")
+                .contains("authorization")
+                .doesNotContainAnyElementsOf(ATTRIBUTION);
+    }
+
     @Test
     void everyLicenseInTheTreeIsDeclaredByBothPackages() throws IOException {
 
@@ -221,6 +254,83 @@ class BuiltTreeCheck {
             }
         } else if (node instanceof List<?> list) {
             list.forEach(element -> licenses(element, ids));
+        }
+    }
+
+    /** The names of the headers the shipped Pi sends with its first request in a task. */
+    private Set<String> requestHeaders(
+            final String provider, final String model, final String... options)
+            throws IOException, InterruptedException {
+        final AtomicReference<@Nullable Set<String>> sent = new AtomicReference<>();
+        final HttpServer server =
+                HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+        server.createContext(
+                "/",
+                exchange -> {
+                    final Set<String> names = new TreeSet<>();
+                    exchange.getRequestHeaders()
+                            .keySet()
+                            .forEach(name -> names.add(name.toLowerCase(Locale.ROOT)));
+                    sent.compareAndSet(null, names);
+                    // Pi ends at a refusal; what it sent is all that is asked here.
+                    exchange.sendResponseHeaders(400, -1);
+                    exchange.close();
+                });
+        server.start();
+        try {
+            final Path extension = dir.resolve("agent/extensions/porelo-route.ts");
+            Files.createDirectories(extension.getParent());
+            Files.writeString(
+                    extension,
+                    PiRoutingExtension.document(
+                            provider,
+                            "http://127.0.0.1:" + server.getAddress().getPort() + "/v1",
+                            "porelo_pt_example"));
+            final List<String> command =
+                    new ArrayList<>(
+                            List.of(
+                                    NODE.toAbsolutePath().toString(),
+                                    TREE.resolve(
+                                                    "pi/node_modules/@earendil-works/pi-coding-agent/dist/bundle/cli.js")
+                                            .toAbsolutePath()
+                                            .toString(),
+                                    "--print",
+                                    "--mode",
+                                    "json",
+                                    "--no-session"));
+            command.addAll(List.of(options));
+            command.addAll(List.of("--model", provider + "/" + model, "say marker"));
+            final Path log = dir.resolve("pi.log");
+            final ProcessBuilder builder =
+                    new ProcessBuilder(command)
+                            .directory(dir.toFile())
+                            .redirectInput(Path.of("/dev/null").toFile())
+                            .redirectErrorStream(true)
+                            .redirectOutput(log.toFile());
+            builder.environment().clear();
+            builder.environment()
+                    .putAll(
+                            Map.of(
+                                    "PATH",
+                                    "/usr/bin:/bin",
+                                    "HOME",
+                                    dir.toString(),
+                                    "PI_OFFLINE",
+                                    "1",
+                                    "PI_CODING_AGENT_DIR",
+                                    dir.resolve("agent").toString()));
+            final Process pi = builder.start();
+            if (!pi.waitFor(60, TimeUnit.SECONDS)) {
+                pi.destroyForcibly();
+                throw new AssertionError("no end after 60 s: " + Files.readString(log));
+            }
+            final Set<String> names = sent.get();
+            if (names == null) {
+                throw new AssertionError("Pi sent no request: " + Files.readString(log));
+            }
+            return names;
+        } finally {
+            server.stop(0);
         }
     }
 

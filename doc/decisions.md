@@ -13,7 +13,7 @@ Ordered by what each decision covers; when one was taken, `git log` answers.
 | The agent in a task | [The endpoint is set by a file, not a variable](#the-endpoint-is-set-by-a-file-not-a-variable) - why an agent declares what shape of endpoint it can address; the one file the container gets |
 | The agent in a task | [The broker is reached through a relay in the task's namespace](#the-broker-is-reached-through-a-relay-in-the-tasks-namespace) - a host listener is unreachable or open to all; the broker stays on the host |
 | The agent in a task | [What is proven about brokering this agent](#what-is-proven-about-brokering-this-agent) - OpenRouter and GitHub Copilot, measured; a Copilot model must be one Pi lists |
-| The agent in a task | [Pi does not check for a newer version in a task](#pi-does-not-check-for-a-newer-version-in-a-task) - the check could only fail, and never installs anything; telemetry off, pi.dev refused |
+| The agent in a task | [Pi does not check for a newer version in a task](#pi-does-not-check-for-a-newer-version-in-a-task) - the check could only fail, and never installs anything; pi.dev refused, no attribution sent to OpenRouter |
 | The agent in a task | [Pi shows nothing before work in a task](#pi-shows-nothing-before-work-in-a-task) - no dialog with a credential, without one, or headless; the status extension loads without a token |
 | The agent in a task | [Reaching work is checked by what the screen shows, not by the dialogs known](#reaching-work-is-checked-by-what-the-screen-shows-not-by-the-dialogs-known) - a declared marker, waited for attended; Pi draws it only after a question |
 | The agent in a task | [Waiting for a person is Pi's ask dialog](#waiting-for-a-person-is-pis-ask-dialog) - a tool Porelo gives Pi asks through a dialog whose title is declared as waiting; a question in text reads as not waiting |
@@ -118,10 +118,15 @@ in a task the check can only fail.
 starts Pi. Pi has no setting for it, only the variable. Not `PI_OFFLINE`, which also switches off
 other things Pi fetches.
 
-**Telemetry is off the same way:** the launcher exports `PI_TELEMETRY=0`, under which Pi skips its
-install ping to `pi.dev` and the attribution headers it would add to OpenRouter requests. And the
-definition lists `pi.dev` under `refused_domains`, so the host is refused by policy rather than
-merely absent from what is allowed.
+**Pi has no telemetry left to switch off:** the pinned version sends no install ping and knows no
+`PI_TELEMETRY`. The definition still lists `pi.dev` under `refused_domains`, so the host is refused by
+policy rather than merely absent from what is allowed.
+
+**A task sends OpenRouter no attribution:** Pi adds `HTTP-Referer`, `X-OpenRouter-Title` and
+`X-OpenRouter-Categories`, which name Pi, and has no setting against it. The extension that points Pi at
+the broker takes the three out; a sub-agent's Pi loads it too. `User-Agent` stays and names Pi and its
+version. A check of the built package runs the shipped Pi against a stand-in provider and reads the
+headers it sent. Pi sends such headers to NVIDIA NIM and OpenCode as well, which no task can use.
 
 **What is not covered:** `pi update` itself has no switch. What keeps it from changing the tree is
 that the task reaches neither host.

@@ -36,6 +36,7 @@ entry rather than a heading. One sentence per change - `git log` has the detail.
 
 ### Changed
 
+- A task's Pi, a sub-agent's among them, sends OpenRouter no attribution headers again: the pinned Pi no longer reads `PI_TELEMETRY`, so the extension that points it at the broker takes them out.
 - The adapter answers Porelo over HTTP in the contract Agent 8.0 from porelo-contracts, no longer over varlink, and both packages require a Porelo that speaks it, `porelo-agent-protocol` 8.
 - The adapter builds against `porelo-wire-adapter`, since Porelo moved the adapter protocol into an artifact of its own; the package's copyright names it and `porelo-wire`, under Apache-2.0.
 - ripgrep pinned to 16.0.0 (was 15.2.0).

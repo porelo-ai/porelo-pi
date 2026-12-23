@@ -140,7 +140,7 @@ class PiAgentTest {
     @Test
     void refusesPiDev() {
 
-        // Where the install ping and the update check go; refused, so the policy is stated, not
+        // Where the update check goes; refused, so the policy is stated, not
         // implied.
         assertThat(agent.definition().refusedDomains()).contains("pi.dev");
     }

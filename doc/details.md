@@ -54,8 +54,7 @@ its own tree beside it.
 
 - **Reachable:** the provider only, `openrouter.ai`, or `api.githubcopilot.com` with
   `--provider github-copilot`. Pi needs nothing else to start.
-- **Not reached:** Pi's version check and its telemetry are switched off, and `pi.dev`, where both go, is
-  refused.
+- **Not reached:** Pi's version check is switched off, and `pi.dev`, where it goes, is refused.
 - **Shipped instead of downloaded:** `fd` and `ripgrep`, which Pi would otherwise download from GitHub, are
   in the image.
 - **Nothing else resolves.**

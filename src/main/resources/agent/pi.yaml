@@ -140,7 +140,7 @@ login:
                 not named in Pi's source; widely cited as GitHub's own Copilot app for editors, which Pi
                 presents itself as - not verified
 
-# Pi's install ping and its update check go to pi.dev. Refused rather than merely absent, so a test can
+# Pi's update check goes to pi.dev. Refused rather than merely absent, so a test can
 # tell a policy from an oversight.
 refused_domains:
     - pi.dev
@@ -158,10 +158,9 @@ install:
     as_root:
         - "# Pi runs from the tree copied in above. fd and rg come with it and go on PATH, where Pi looks"
         - "# before downloading them from GitHub, which a task cannot reach."
-        - "# No version check and no telemetry: both ask pi.dev, which a task cannot reach. PI_TELEMETRY=0"
-        - "# also drops the attribution headers Pi would add to provider requests."
+        - "# No version check: it asks pi.dev, which a task cannot reach."
         - "RUN ln -sf /opt/node/bin/node /usr/local/bin/node \\"
-        - "    && printf '#!/bin/sh\\nexport PI_SKIP_VERSION_CHECK=1\\nexport PI_TELEMETRY=0\\nexport PI_CODING_AGENT_DIR=/var/lib/pi/agent\\nexec /opt/node/bin/node /opt/pi/node_modules/@earendil-works/pi-coding-agent/dist/bundle/cli.js \"$@\"\\n' > /usr/local/bin/pi \\"
+        - "    && printf '#!/bin/sh\\nexport PI_SKIP_VERSION_CHECK=1\\nexport PI_CODING_AGENT_DIR=/var/lib/pi/agent\\nexec /opt/node/bin/node /opt/pi/node_modules/@earendil-works/pi-coding-agent/dist/bundle/cli.js \"$@\"\\n' > /usr/local/bin/pi \\"
         - "    && chmod 0755 /usr/local/bin/pi \\"
         - "    && ln -sf /opt/tools/bin/fd /usr/local/bin/fd \\"
         - "    && ln -sf /opt/tools/bin/rg /usr/local/bin/rg"
