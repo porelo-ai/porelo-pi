@@ -12,6 +12,7 @@ entry rather than a heading. One sentence per change - `git log` has the detail.
 
 ### Added
 
+- A task may allow Pi sub-agents: Pi gets a tool `subagent` that starts one more Pi per call, never more at the same time than the task allows, and the task's record shows each by name with its tool calls and tokens.
 - The adapter tells Porelo when Pi's provider answers that the usage limit is reached or the paid balance is spent, and when it resets where the answer names it; a short rate limit or any other error tells it nothing.
 - The adapter reads its task's usage from the provider's answers Porelo's broker saw, with porelo-agent-wire, and declares which requests generate, so Porelo itself reads no provider's format.
 - Pi gets a tool to ask the person, `ask_person`, whose dialog Porelo reads as waiting for a person; Pi is now woken for messages, handed-in files and build verdicts while it rests at its prompt, and a question it still writes as text reads as not waiting.

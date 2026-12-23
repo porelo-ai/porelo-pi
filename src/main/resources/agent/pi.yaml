@@ -27,6 +27,10 @@ config_dir: "~/.pi/agent"
 sandboxed:
     arguments: ["--no-approve", "--no-skills"]
 
+# Pi has no sub-agents of its own. Above 0 PiContainerSetup installs an extension with a tool that starts them and
+# never runs more than the task allows; with 0 there is no such tool.
+subagents: count
+
 # How the agent is told what Porelo puts in its task - the mailbox where there is one, /porelo/files and
 # what arrives there. Porelo writes this guide to a read-only file in every task Porelo makes and puts these
 # arguments behind the 'sandboxed' ones, '{file}' standing for its path, on every start, attended or not, a resumed

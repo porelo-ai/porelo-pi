@@ -172,6 +172,146 @@ class PiToolEventsTest {
                         event("functions.bash:0", Phase.END, "bash", Kind.SHELL, null, null));
     }
 
+    // Harm: a shell command a sub-agent ran is missing in the task's record, or stands under none.
+    @Test
+    void readsASubAgentAndEachCallItMakesUnderIt() {
+        assertThat(said("{\"event\":\"started\",\"id\":\"subagent-1\",\"name\":\"ISSUE-1\"}"))
+                .containsExactly(
+                        of(
+                                "subagent-1",
+                                Phase.START,
+                                "subagent",
+                                Kind.SUB_AGENT,
+                                null,
+                                "ISSUE-1",
+                                null,
+                                null,
+                                null));
+        assertThat(
+                        said(
+                                "{\"event\":\"call\",\"parent\":\"subagent-1\",\"id\":\"subagent-1/1\","
+                                        + "\"tool\":\"bash\",\"command\":\"echo marker\"}"))
+                .containsExactly(
+                        of(
+                                "subagent-1/1",
+                                Phase.START,
+                                "bash",
+                                Kind.SHELL,
+                                "echo marker",
+                                null,
+                                "subagent-1",
+                                null,
+                                null));
+        assertThat(
+                        said(
+                                "{\"event\":\"returned\",\"parent\":\"subagent-1\",\"id\":\"subagent-1/1\","
+                                        + "\"tool\":\"bash\",\"durationMs\":12}"))
+                .containsExactly(
+                        of(
+                                "subagent-1/1",
+                                Phase.END,
+                                "bash",
+                                Kind.SHELL,
+                                null,
+                                null,
+                                "subagent-1",
+                                12L,
+                                null));
+        assertThat(
+                        said(
+                                "{\"event\":\"ended\",\"id\":\"subagent-1\",\"durationMs\":90,\"usage\":"
+                                        + "{\"input\":7,\"output\":3,\"cacheRead\":2,\"cacheWrite\":0}}"))
+                .containsExactly(
+                        of(
+                                "subagent-1",
+                                Phase.END,
+                                "subagent",
+                                Kind.SUB_AGENT,
+                                null,
+                                null,
+                                null,
+                                90L,
+                                new ToolEvent.Usage(7L, 2L, 0L, 3L, null)));
+    }
+
+    // Harm: the planner refuses the whole record of a task over one shell call without a command.
+    @Test
+    void aSubAgentsShellCallAlwaysHasACommand() {
+        assertThat(
+                        said(
+                                "{\"event\":\"call\",\"parent\":\"subagent-1\",\"id\":\"subagent-1/1\","
+                                        + "\"tool\":\"bash\"}"))
+                .extracting(ToolEvent::command)
+                .containsExactly("");
+    }
+
+    // Harm: a call still waiting for its place counts as running, so more seem to run than may.
+    @Test
+    void doesNotTakePisOwnStartAndEndOfTheCallForTheSubAgents() {
+        for (final String type : List.of("tool_execution_start", "tool_execution_end")) {
+            assertThat(
+                            agent.toolEvents(
+                                    "{\"type\":\""
+                                            + type
+                                            + "\",\"toolCallId\":\"functions.subagent:0\","
+                                            + "\"toolName\":\"subagent\",\"durationMs\":5}"))
+                    .as(type)
+                    .isEmpty();
+        }
+    }
+
+    // Harm: Porelo drops a name it cannot print; one that breaks the reading loses the whole
+    // record.
+    @Test
+    void keepsASubAgentsNameInAFormPoreloTakes() {
+        assertThat(named("Pr\u00fcfer " + "x".repeat(200))).isEqualTo("Pr?fer " + "x".repeat(121));
+        assertThat(named("review \ud83d\udd0d"))
+                .as("a character of two units")
+                .isEqualTo("review ?");
+    }
+
+    private @Nullable String named(String name) {
+        return said("{\"event\":\"started\",\"id\":\"subagent-1\",\"name\":\"" + name + "\"}")
+                .getFirst()
+                .name();
+    }
+
+    /** What the agent reads where the extension says this in an update of its call. */
+    private List<ToolEvent> said(String porelo) {
+        return agent.toolEvents(
+                "{\"type\":\"tool_execution_update\",\"toolCallId\":\"functions.subagent:0\","
+                        + "\"toolName\":\"subagent\",\"args\":{\"name\":\"ISSUE-1\",\"task\":\"x\"},"
+                        + "\"partialResult\":{\"content\":[],\"details\":{\"porelo\":"
+                        + porelo
+                        + "}}}");
+    }
+
+    private static ToolEvent of(
+            String id,
+            Phase phase,
+            String tool,
+            Kind kind,
+            @Nullable String command,
+            @Nullable String name,
+            @Nullable String parent,
+            @Nullable Long durationMs,
+            ToolEvent.@Nullable Usage usage) {
+        return new ToolEvent(
+                0,
+                id,
+                phase,
+                tool,
+                kind,
+                command,
+                false,
+                null,
+                null,
+                name,
+                parent,
+                durationMs,
+                usage);
+    }
+
     private static ToolEvent event(
             String id,
             Phase phase,

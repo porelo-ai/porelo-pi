@@ -42,6 +42,14 @@ its own tree beside it.
 - **Not your credential.** The container gets a token that works for this task only.
 - **Porelo's broker swaps the real credential in** on the way to the provider.
 
+## Sub-agents
+
+- **None by default.** Where `limits.subagents` or `--subagents` allows some, Pi gets a tool `subagent`, an extension
+  Porelo writes into the task, that starts one more Pi per call.
+- **Never more at the same time than the task allows**; a call over the number waits for its turn.
+- **In the task's record** each stands by its name, with its start, end, tokens and tool calls.
+- **Not counted:** a Pi the agent starts from its shell.
+
 ## What the task reaches
 
 - **Reachable:** the provider only, `openrouter.ai`, or `api.githubcopilot.com` with

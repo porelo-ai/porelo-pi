@@ -434,6 +434,7 @@
                                 <configuration>
                                     <includes>
                                         <include>**/BuiltTreeCheck.java</include>
+                                        <include>**/SubagentExtensionCheck.java</include>
                                     </includes>
                                     <summaryFile>${project.build.directory}/failsafe-reports/failsafe-summary-built-tree.xml</summaryFile>
                                 </configuration>

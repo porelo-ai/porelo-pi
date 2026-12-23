@@ -188,4 +188,10 @@ class PiAgentTest {
                                 "── ⠹ Working ────────────\n0.0%/1.0M (auto)      z-ai/glm-5.3-flash • high"))
                 .isFalse();
     }
+
+    // Harm: Porelo refuses every start of a Pi task that allows sub-agents.
+    @Test
+    void takesATaskThatAllowsSubAgents() {
+        assertThat(new PiAgent().definition().subagents().enforces(2)).isTrue();
+    }
 }

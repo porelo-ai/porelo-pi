@@ -185,4 +185,25 @@ class PiContainerSetupTest {
                 .isInstanceOf(AgentException.class)
                 .hasMessageContaining("empty provider");
     }
+
+    // Harm: a task started with none gets sub-agents, or one started with some gets none or more.
+    @Test
+    void installsTheSubAgentToolOnlyForATaskThatAllowsSomeAndWithItsNumber() {
+        final String file = "/var/lib/pi/agent/extensions/porelo-subagent.ts";
+
+        assertThat(allowing(0)).extracting(ContainerFile::path).doesNotContain(file);
+        assertThat(at(allowing(3), file).content()).contains("const LIMIT = 3;");
+    }
+
+    private static List<ContainerFile> allowing(int subagents) {
+        return new PiContainerSetup()
+                .files(
+                        new SetupContext(
+                                TOKEN,
+                                "api-key",
+                                "/workspace",
+                                "http://127.0.0.1:9419",
+                                "openrouter",
+                                subagents));
+    }
 }

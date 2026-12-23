@@ -42,6 +42,70 @@ Feature: A task that comes back continues the conversation it was having
         Then it exits zero
 
     @slow
+    Scenario: a task that allows no subagents has no tool to start one
+        Given a vault of this scenario's own, unlocked with the passphrase "scenario-vault-passphrase"
+        And the vault holds the value of "PORELO_E2E_OPENROUTER_API_KEY" as "openrouter" of kind "api-key"
+        And a project called "alone" of class "guarded" with a file in it
+        When a script runs "timeout 300 porelo task start solo --project alone --repository alone --agent pi --provider openrouter --model ${PORELO_E2E_MODEL} --prompt 'If you have a tool named subagent, call it once with the name one and the task: answer OK. Then answer STARTED. If you have no such tool, answer MISSING and do nothing else.'"
+        Then it exits zero
+        And its output contains "MISSING"
+        # Judged by what the task ran, not only by the word the model answers.
+        When a script runs:
+            """
+            log=$(porelo task logs solo task.log) || exit 1
+            printf '%s\n' "$log" | grep -q '"type":"agent_end"' || { echo "task.log holds no finished run"; exit 1; }
+            ! printf '%s\n' "$log" | grep '"toolName":"subagent"'
+            """
+        Then it exits zero
+        When a script runs "porelo project remove alone --force"
+        Then it exits zero
+
+    @slow
+    Scenario: a task that allows two subagents never runs three at the same time
+        Given a vault of this scenario's own, unlocked with the passphrase "scenario-vault-passphrase"
+        And the vault holds the value of "PORELO_E2E_OPENROUTER_API_KEY" as "openrouter" of kind "api-key"
+        And a project called "pair" of class "guarded" with a file in it
+        # Counted from outside while they run: each runs a sleep of a length nothing else in the container has.
+        When a script runs:
+            """
+            set -u
+            since=$(date -u +%Y-%m-%dT%H:%M:%SZ); seen=$(mktemp)
+            (while :; do podman top porelo-pair_duo args 2>/dev/null | grep -cE '^sleep 9 *$' >> "$seen"; sleep 1; done) >/dev/null 2>&1 &
+            watch=$!; trap 'kill "$watch"; rm -f "$seen"' EXIT
+            timeout 400 porelo task start duo --project pair --repository pair --subagents 2 --agent pi --provider openrouter --model ${PORELO_E2E_MODEL} --prompt 'Start four sub-agents with your subagent tool named one, two, three and four, all in one message. Each runs the shell command "sleep 9; echo marker" in the foreground and answers with its output. Answer DONE when all four have answered.'
+            echo "start exit $?"
+            most=$(sort -n "$seen" | tail -n 1); echo "the most sleeps at the same time: ${most:-none}"
+            porelo task status duo --json > "$seen.status"; porelo task logs duo task.log > "$seen.log"; porelo task records --project pair --since "$since" --json > "$seen.records"
+            python3 - "$seen.status" "$seen.records" "$seen.log" <<'P'
+            import json, sys
+            found = json.load(open(sys.argv[2]))
+            calls = [c for r in (found["records"] if isinstance(found, dict) else found) for c in r["toolCalls"]]
+            subs = [c for c in calls if c["kind"] == "sub-agent"]
+            print("sub-agents in the record:", sorted(str(c["subAgent"]) for c in subs))
+            shells = [[c["command"] for c in calls if c["parent"] == s["id"] and c["kind"] == "shell"] for s in subs]
+            own = sum((s["tokens"] or {}).get("output") or 0 for s in subs)
+            total = json.load(open(sys.argv[1]))["usage"]["totals"]["output"]["tokens"]
+            # The parent's own answers are the only ones in its log; the task's usage must hold the sub-agents' too.
+            parent = 0
+            for line in open(sys.argv[3]):
+                try:
+                    event = json.loads(line)
+                except ValueError:
+                    continue
+                if isinstance(event, dict) and event.get("type") == "message_end" and event["message"].get("role") == "assistant":
+                    parent += event["message"].get("usage", {}).get("output", 0)
+            print("their shell commands:", shells, "output tokens: theirs", own, "the parent's", parent, "the task's", total)
+            good = len(subs) == 4 and all(s["subAgent"] and s["end"] for s in subs)
+            sys.exit(0 if good and all(any("sleep 9" in (c or "") for c in s) for s in shells) and own > 0 and total >= parent + own else 1)
+            P
+            checked=$?; rm -f "$seen.status" "$seen.records" "$seen.log"
+            [ "$checked" -eq 0 ] && [ "${most:-0}" -eq 2 ]
+            """
+        Then it exits zero
+        When a script runs "porelo project remove pair --force"
+        Then it exits zero
+
+    @slow
     Scenario: an attached agent stopped and started again continues its conversation
         Given a vault of this scenario's own, unlocked with the passphrase "scenario-vault-passphrase"
         And the vault holds the value of "PORELO_E2E_OPENROUTER_API_KEY" as "openrouter" of kind "api-key"

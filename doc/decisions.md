@@ -17,6 +17,7 @@ Ordered by what each decision covers; when one was taken, `git log` answers.
 | The agent in a task | [Pi shows nothing before work in a task](#pi-shows-nothing-before-work-in-a-task) - no dialog with a credential, without one, or headless; the status extension loads without a token |
 | The agent in a task | [Reaching work is checked by what the screen shows, not by the dialogs known](#reaching-work-is-checked-by-what-the-screen-shows-not-by-the-dialogs-known) - a declared marker, waited for attended; Pi draws it only after a question |
 | The agent in a task | [Waiting for a person is Pi's ask dialog](#waiting-for-a-person-is-pis-ask-dialog) - a tool Porelo gives Pi asks through a dialog whose title is declared as waiting; a question in text reads as not waiting |
+| The agent in a task | [Sub-agents are an extension of Porelo's own](#sub-agents-are-an-extension-of-porelos-own) - Pi has none; a tool starts one more Pi per call and queues what is over the task's number; its shell can start another uncounted |
 | The agent in a task | [A task that comes back continues its conversation](#a-task-that-comes-back-continues-its-conversation) - the session id read from Pi's first record, unattended or attached |
 | The agent in a task | [Pi's directory is outside the home, its sign-in stores root's](#pis-directory-is-outside-the-home-its-sign-in-stores-roots) - a `/login` leaves no key in Pi's stores |
 | On the host | [What the adapter finds of Pi on the host](#what-the-adapter-finds-of-pi-on-the-host) - files only, never a value; which entry is importable, and what Pi says of each |
@@ -46,7 +47,7 @@ makes for every agent because of this one.
 Verified against OpenRouter and against GitHub Copilot, whose models use three APIs under one base
 (below).
 
-**What the container gets is one file**, `/var/lib/pi/agent/extensions/porelo-route.ts`, written
+**What the container gets for its endpoint is one file**, `/var/lib/pi/agent/extensions/porelo-route.ts`, written
 by `PiRoutingExtension`: a `pi.registerProvider(<provider>, { baseUrl, apiKey })` call whose key is
 the task's token, not the credential. No environment variable carries either. Three things about it
 are load-bearing:
@@ -205,7 +206,7 @@ its sessions, settings and extensions there, but cannot write, remove or replace
 
 - **Not under the home:** measured with `.pi` and `.pi/agent` in the home root's and the stores read-only, the agent
   could still move `.pi` aside, since it owns the home, and write a new `auth.json` where Pi reads it.
-- **What moved with it:** the two extension files and `session.session_id.directory`. An absolute
+- **What moved with it:** the extension files and `session.session_id.directory`. An absolute
   `session.session_id.directory` needs a Porelo that reads one; an older one refuses the definition whole.
 
 **Accepted risk: a key typed into `/login` in a task is the agent's.** Pi takes the key, or finishes the OAuth
@@ -560,6 +561,28 @@ Prone never sees them.
 What stays here is `.mvn/jvm.config`: Error Prone runs inside javac in Maven's own JVM, and from JDK 16
 on that JVM refuses it the compiler's internals - measured on JDK 25, an `IllegalAccessError` on
 `com.sun.tools.javac.api` before a single file is checked.
+
+## Sub-agents are an extension of Porelo's own
+
+Pi has no sub-agents. For a task that allows some, `PiContainerSetup` writes `porelo-subagent.ts`, which registers the
+tool `subagent`; with 0 there is no such tool.
+
+- **One call starts one more Pi**, with a context of its own, the task's model, reasoning effort and endpoint, and what
+  Porelo appended to the system prompt.
+- **A call over the number waits for its turn** instead of being refused, so the agent asks for all at once and gets
+  every answer. A cancel ends those that run and drops those that wait.
+- **A sub-agent has no such tool**, so it starts none itself.
+- **The record shows each sub-agent** by its name, with its start, end, tokens and every tool call it made. The
+  extension tells them to the adapter in the call's progress updates, under ids of its own, since two Pis give their
+  calls the same ids.
+
+**Why not Pi's own example of such an extension:** the package this repository pins does not hold it, so every new pin
+would need a comparison by hand; it limits only the tasks of one call, while Pi runs several calls of one message side
+by side; and its sub-agents load every extension, so they could start their own.
+
+**Accepted risk: the bound is the agent's own.** The agent has a shell, and a Pi it starts there is counted by nobody.
+It stays because the container, not Pi, is the boundary of a task. What would change it: a bound Porelo enforces from
+outside the agent, or a Pi with sub-agents of its own and a setting for their number.
 
 ## No check requires a changelog entry
 
