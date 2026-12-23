@@ -30,6 +30,12 @@ hosts:
       - pom: pom.xml
         image: "docker.io/library/node:${pin.node.version}-slim@${pin.node.image.digest}"
 
+  # The image packages.yml installs a moved package list in, by digest.
+  - host: docker.io
+    kind: image
+    mechanism: none
+    reason: The package job alone pulls it, and a day without it moves no list.
+
   # npm's packages, checked against the lockfiles' integrity; Pi's tree and the bill's generator.
   - host: registry.npmjs.org
     kind: registry

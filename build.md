@@ -117,6 +117,35 @@ the third-party component set or a license changed, or when the upstream **major
 are not excused, which is the point**: measured once, a Pi release resolved two packages fewer
 than the one before, and that is exactly the kind of change a person has to look at.
 
+An update merges itself once it is green. The run opens its request with a one-hour token of the GitHub App
+`porelo-update`, so the request's Build runs, and sets it to merge; GitHub squashes it onto `main` when the
+check *Build and unit tests* is green, and the push that makes publishes Pi. A red request stays open, and one
+the run stopped is never set to merge: its text says why. A request left behind by another push waits, and the
+next run replaces it.
+
+**The pinned Ubuntu packages move the same way, once a day.** `packages.yml` resolves
+`packages/ubuntu-24.04.list` anew from the root packages in `packages/ubuntu-24.04.roots` and opens a request
+only for a list that installs in a fresh container. It and `package-list.sh` are copies of porelo-buildtools'
+master, changed there first; `check-shared` refuses a copy that differs. Merging a package request starts no
+Build on `main` and publishes nothing.
+
+Switched on in this order:
+
+1. The GitHub App `porelo-update` is installed on this repository, and the organization secrets
+   `PORELO_UPDATE_APP_ID` and `PORELO_UPDATE_APP_PRIVATE_KEY` are available to it. Without them both jobs stop
+   red.
+2. *Settings > General*: auto-merge and squash merging are allowed.
+3. A ruleset on `main` requires the status check *Build and unit tests* and branches to be up to date, with
+   squash as the only merge method, no required review and a bypass for whoever pushes to `main` directly, not
+   for the app. Without that rule the package job stops red, and so does an update that would merge itself;
+   the request stays open. A request the Build ignores, of documents or of `.github/` alone, never gets that
+   check and is merged by somebody with the bypass. A ruleset of the organization that asks for a review
+   exempts the app.
+4. *Propose the pinned Ubuntu packages* is dispatched once, and its request is watched until it has merged
+   itself.
+5. The repository variable `PORELO_UPDATE_AUTO_MERGE` is `true`. Until then an agent update waits for a person
+   to merge it, and the run says so.
+
 `PinAgreementTest` runs with the unit tests on every build and needs no network: the definition,
 the pom, `package.json` and the lockfile must name one version, and the lockfile is the one that
 decides, because `npm ci` installs the lockfile and ignores what the manifest asked for. It also

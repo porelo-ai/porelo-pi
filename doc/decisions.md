@@ -435,7 +435,8 @@ is not declared to the tool, not followed by the job, or not offered when the jo
 would build the tree and rent machines once per item, one after another, and the requests would
 conflict on the module version and the changelog. So `buildtools/follow-upstream.sh` asks about all four, commits each move separately, and the job
 verifies the result once. The cost is that one questionable move holds up the others; the commits are
-what answer it - a person drops one and lets the build run again. The request lives on one branch,
+what answer it - a person drops one and lets the build run again. On `main` they are one commit, since a request is
+squashed there. The request lives on one branch,
 `update/pi`, so a run while one is still open replaces it rather than opening a second. **The CLI
 moves last**, because moving it regenerates the lockfile in the Node image the pom names, and that has
 to be the one this run moved Node to.
