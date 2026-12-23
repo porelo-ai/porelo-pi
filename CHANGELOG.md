@@ -17,7 +17,7 @@ entry rather than a heading. One sentence per change - `git log` has the detail.
 - The adapter reads its task's usage from the provider's answers Porelo's broker saw, with porelo-agent-wire, and declares which requests generate, so Porelo itself reads no provider's format.
 - Pi gets a tool to ask the person, `ask_person`, whose dialog Porelo reads as waiting for a person; Pi is now woken for messages, handed-in files and build verdicts while it rests at its prompt, and a question it still writes as text reads as not waiting.
 - A finished unattended run answers what Pi said last, the text of its last assistant message without its thinking, through the definition's `session.waiting.last_message`; Pi still declares no screen rule, so nothing is typed into its session.
-- The adapter reports Pi's tool-call starts and ends with their IDs, kinds, shell command lines and durations.
+- The adapter reports Pi's tool-call starts and ends with their IDs, kinds, shell command lines and durations; a shell call for which the model gave no command has an empty one, so the task's record stays readable.
 - A task's skills are switched off, on any start, resumed or not.
 - `vault import` takes Pi's sign-in for the provider asked for, from `auth.json`, and never a key given as a command or a variable.
 - The adapter says what it finds of Pi on the host: which providers it is signed in to, by kind and with the path, from `auth.json` and `models.json`, never a value, and a key given as a command is reported and never run; the definition names `config_dir`.

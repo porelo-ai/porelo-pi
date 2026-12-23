@@ -145,20 +145,24 @@ class PiToolEventsTest {
         }
     }
 
+    // Harm: the planner refuses the whole record of a task over one shell call without a command.
     @Test
-    void keepsAShellStartWhoseCommandLineIsMissing() throws IOException {
-        final String start = recording().get(0);
-
-        for (final String line :
+    void aShellStartAlwaysHasACommandAlsoWhereTheModelGaveNone() {
+        // Pi tells a start with the model's input before it checks it.
+        for (final String input :
                 List.of(
-                        start.replace("\"args\":{", "\"unknownArgs\":{"),
-                        start.replace("\"command\":", "\"unknownCommand\":"))) {
-            assertThat(agent.toolEvents(line))
-                    .as(
-                            "A call whose input cannot be read still starts, so its time is not lost: %s",
-                            line)
-                    .containsExactly(
-                            event("functions.bash:0", Phase.START, "bash", Kind.SHELL, null, null));
+                        "",
+                        ",\"args\":{}",
+                        ",\"args\":{\"cmd\":\"echo marker\"}",
+                        ",\"args\":{\"command\":7}")) {
+            assertThat(
+                            agent.toolEvents(
+                                    "{\"type\":\"tool_execution_start\",\"toolCallId\":\"call_1\","
+                                            + "\"toolName\":\"bash\""
+                                            + input
+                                            + "}"))
+                    .as("the start of a shell call with the input '%s'", input)
+                    .containsExactly(event("call_1", Phase.START, "bash", Kind.SHELL, "", null));
         }
     }
 

@@ -47,13 +47,7 @@ public final class PiToolEvents {
         final @Nullable Long durationMs;
         if ("tool_execution_start".equals(event.get("type"))) {
             phase = Phase.START;
-            // A start without its input is still a call; only its command line is unknown.
-            command =
-                    "bash".equals(tool)
-                                    && event.get("args") instanceof Map<?, ?> args
-                                    && args.get("command") instanceof String shellCommand
-                            ? shellCommand
-                            : null;
+            command = "bash".equals(tool) ? command(map(event.get("args"))) : null;
             durationMs = null;
         } else if ("tool_execution_end".equals(event.get("type"))) {
             phase = Phase.END;
@@ -178,9 +172,12 @@ public final class PiToolEvents {
                 usage);
     }
 
-    /** Never null: a reader of the record refuses a shell call without a command line. */
-    private static String command(Map<?, ?> said) {
-        return said.get("command") instanceof String command ? command : "";
+    /**
+     * Empty where the model gave no text, as Pi tells a call before it checks its input. Never
+     * null: a reader of the record refuses a shell call without a command line.
+     */
+    private static String command(Map<?, ?> input) {
+        return input.get("command") instanceof String command ? command : "";
     }
 
     /** The name as Porelo keeps one, printable ASCII of at most 128 characters. */
