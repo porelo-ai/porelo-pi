@@ -17,6 +17,7 @@ Ordered by what each decision covers; when one was taken, `git log` answers.
 | The agent in a task | [Pi shows nothing before work in a task](#pi-shows-nothing-before-work-in-a-task) - no dialog with a credential, without one, or headless; the status extension loads without a token |
 | The agent in a task | [Reaching work is checked by what the screen shows, not by the dialogs known](#reaching-work-is-checked-by-what-the-screen-shows-not-by-the-dialogs-known) - a declared marker, waited for attended; Pi draws it only after a question |
 | The agent in a task | [Waiting for a person is Pi's ask dialog](#waiting-for-a-person-is-pis-ask-dialog) - a tool Porelo gives Pi asks through a dialog whose title is declared as waiting; a question in text reads as not waiting |
+| The agent in a task | [The MCP servers of a task are named in the agent's own file](#the-mcp-servers-of-a-task-are-named-in-the-agents-own-file) - in `mcp.json` of Pi's directory; a repository's `.pi/mcp.json` is not read |
 | The agent in a task | [Sub-agents are an extension of Porelo's own](#sub-agents-are-an-extension-of-porelos-own) - Pi has none; a tool starts one more Pi per call and queues what is over the task's number; its shell can start another uncounted |
 | The agent in a task | [A task that comes back continues its conversation](#a-task-that-comes-back-continues-its-conversation) - the session id read from Pi's first record, unattended or attached |
 | The agent in a task | [Pi's directory is outside the home, its sign-in stores root's](#pis-directory-is-outside-the-home-its-sign-in-stores-roots) - a `/login` leaves no key in Pi's stores |
@@ -614,3 +615,23 @@ moment the pin was first recorded, and the pin would then still be stable and au
 
 **What would change it:** verifying the Node release signature (the project publishes signed
 `SHASUMS256.txt`) in the build or the pin check.
+
+## The MCP servers of a task are named in the agent's own file
+
+Porelo hands the adapter the MCP servers a task may use, each with a name, the gateway's address and the task's own
+token for it. The adapter writes them into `mcp.json` in Pi's directory, `/var/lib/pi/agent`, each with the address
+and the token as an `Authorization` header. The address is the same for all; the token alone says which server is
+meant. The server's real key never reaches the task. A file that names a server is readable by the agent alone, and
+a task without servers gets exactly the files it got before.
+
+Pi declares the tools to the model not one by one but through its script tool `codemode`, which it switches on by
+itself when a server connects. That is its default and stays.
+
+Measured on the pinned 1.10.0 with two servers at one address: it sent each server its own token, read both tool
+lists and called a tool of each. Pi takes two names that differ only in `-` and `_` for one; Porelo refuses such a
+pair in the project file.
+
+**A repository's own entry with the same name:** Porelo starts Pi with `--no-approve`, and the repository's
+`.pi/mcp.json` was not read; the address named there got no request.
+
+**What would change it:** a release that reads its servers from another place, or ranks the two entries otherwise.

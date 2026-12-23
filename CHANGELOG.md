@@ -12,6 +12,7 @@ entry rather than a heading. One sentence per change - `git log` has the detail.
 
 ### Added
 
+- A task's Pi knows the MCP servers the project grants it: the adapter writes each into its settings with the address of Porelo's gateway and the task's own token, never the server's key.
 - A task may allow Pi sub-agents: Pi gets a tool `subagent` that starts one more Pi per call, never more at the same time than the task allows, and the task's record shows each by name with its tool calls and tokens.
 - The adapter tells Porelo when Pi's provider answers that the usage limit is reached or the paid balance is spent, and when it resets where the answer names it; a short rate limit or any other error tells it nothing.
 - The adapter reads its task's usage from the provider's answers Porelo's broker saw, with porelo-agent-wire, and declares which requests generate, so Porelo itself reads no provider's format.
@@ -37,12 +38,12 @@ entry rather than a heading. One sentence per change - `git log` has the detail.
 ### Changed
 
 - A task's Pi, a sub-agent's among them, sends OpenRouter no attribution headers again: the pinned Pi no longer reads `PI_TELEMETRY`, so the extension that points it at the broker takes them out.
-- The adapter answers Porelo over HTTP in the contract Agent 8.0 from porelo-contracts, no longer over varlink, and both packages require a Porelo that speaks it, `porelo-agent-protocol` 8.
+- The adapter answers Porelo over HTTP in the contract Agent 8.1 from porelo-contracts, no longer over varlink, and both packages require a Porelo that speaks it, `porelo-agent-protocol` 8.
 - The adapter builds against `porelo-wire-adapter`, since Porelo moved the adapter protocol into an artifact of its own; the package's copyright names it and `porelo-wire`, under Apache-2.0.
 - ripgrep pinned to 16.0.0 (was 15.2.0).
-- Both packages depend on Porelo 0.5.1~snapshot.651 or later, the first that asks the adapter for the task's usage and reads no provider's format itself, so the package manager refuses an older Porelo.
+- Both packages depend on Porelo 0.5.1~snapshot.718 or later, the first that speaks Agent 8.1 and so hands a task's MCP servers to the adapter, so the package manager refuses an older Porelo.
 - The adapter installs as `/usr/libexec/porelo/adapters/pi/adapter`, found by Porelo by its describe.
-- The adapter describes its `agent` service in the contract Agent 8.0, naming every function it serves and the `api-key`, `oauth` and `access-token` credential kinds it takes.
+- The adapter describes its `agent` service in the contract Agent 8.1, naming every function it serves and the `api-key`, `oauth` and `access-token` credential kinds it takes.
 - Both packages depend, beside `porelo`, on `porelo-agent-protocol` 8, the major of the agent contract this adapter describes, so the package manager refuses a pairing Porelo would refuse at the first task.
 - The definition says how Pi takes a reasoning effort - `--thinking {effort}` with off, minimal, low, medium, high, xhigh, max - for a Porelo that offers it at a start; an older Porelo skips it.
 - An unattended task's log shows each tool call with its key input - a command's first line, a file's path, a search's pattern - and each result by whether it failed, with its first line or its size - a failure with its first three lines, so its cause shows - never the whole output; no other argument, which may be a file's content or a secret, is shown.

@@ -4,9 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
+import java.util.Map;
 import org.fuin.porelo.agent.api.AgentException;
 import org.fuin.porelo.agent.api.ContainerFile;
+import org.fuin.porelo.agent.api.McpServer;
 import org.fuin.porelo.agent.api.SetupContext;
+import org.fuin.porelo.contracts.base.Json;
 import org.junit.jupiter.api.Test;
 
 /** Tests for {@link PiContainerSetup}. */
@@ -205,5 +208,75 @@ class PiContainerSetupTest {
                                 "http://127.0.0.1:9419",
                                 "openrouter",
                                 subagents));
+    }
+
+    private static final String GATEWAY = "http://127.0.0.1:9420/mcp";
+
+    private static final List<McpServer> SERVERS =
+            List.of(
+                    new McpServer("tickets", GATEWAY, "porelo_pt_tickets"),
+                    new McpServer("wiki", GATEWAY, "porelo_pt_wiki"));
+
+    private static List<ContainerFile> withServers(
+            String token, String endpoint, List<McpServer> servers) {
+        return new PiContainerSetup()
+                .files(
+                        new SetupContext(
+                                token,
+                                "api-key",
+                                "/workspace",
+                                endpoint,
+                                "openrouter",
+                                0,
+                                servers));
+    }
+
+    // Harm: a server the task may use is missing, or one is asked with the other's token.
+    @Test
+    void namesEachServerWithItsOwnTokenWhateverModelProviderTheTaskHas() {
+        for (final List<ContainerFile> files :
+                List.of(
+                        withServers("", "", SERVERS),
+                        withServers("porelo_pt_model", "http://127.0.0.1:9419/v1", SERVERS))) {
+            final ContainerFile file =
+                    files.stream()
+                            .filter(f -> f.path().equals("/var/lib/pi/agent/mcp.json"))
+                            .findFirst()
+                            .orElseThrow();
+            assertThat(file.ownerOnly()).as("it holds the task's tokens").isTrue();
+            final Map<?, ?> servers =
+                    (Map<?, ?>) ((Map<?, ?>) Json.parse(file.content())).get("mcpServers");
+            assertThat(servers).hasSize(2);
+            assertServer(servers.get("tickets"), "porelo_pt_tickets");
+            assertServer(servers.get("wiki"), "porelo_pt_wiki");
+        }
+    }
+
+    private static void assertServer(Object entry, String token) {
+        final Map<?, ?> server = (Map<?, ?>) entry;
+        assertThat(server.get("url")).isEqualTo(GATEWAY);
+        assertThat(((Map<?, ?>) server.get("headers")).get("Authorization"))
+                .isEqualTo("Bearer " + token);
+    }
+
+    @Test
+    void writesNoServerFileForATaskWithoutServers() {
+        assertThat(withServers("", "", List.of()))
+                .extracting(ContainerFile::path)
+                .doesNotContain("/var/lib/pi/agent/mcp.json");
+    }
+
+    // Harm: a value that leaves its place in the file, or a token repeated in an error.
+    @Test
+    void refusesAServersBadAddressOrTokenWithoutRepeatingIt() {
+        for (final McpServer bad :
+                List.of(
+                        new McpServer("tickets", "ftp://marker.example/mcp", "porelo_pt_x"),
+                        new McpServer("tickets", GATEWAY, "marker\"\nx"))) {
+            assertThatThrownBy(() -> withServers("", "", List.of(bad)))
+                    .as("the refused value must not be in the message")
+                    .isInstanceOf(AgentException.class)
+                    .hasMessageNotContaining("marker");
+        }
     }
 }

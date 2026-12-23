@@ -4,19 +4,24 @@ import java.util.List;
 import org.fuin.porelo.agent.api.AgentException;
 import org.fuin.porelo.agent.api.ContainerFile;
 import org.fuin.porelo.agent.api.ContainerSetup;
+import org.fuin.porelo.agent.api.McpServer;
 import org.fuin.porelo.agent.api.SetupContext;
+import org.fuin.porelo.agent.support.ContainerSetupChecks;
 
 /**
  * What Pi needs in a fresh container before it will run unattended.
  *
- * <p>Up to four files. One carries both halves of the wiring - where to send requests, and what to
+ * <p>Up to five files. One carries both halves of the wiring - where to send requests, and what to
  * present - and neither can be an environment variable here: Pi has no variable for an endpoint,
  * and this agent's broker starts after the container exists, so its environment is already fixed.
  * One records what the agent is doing, for a host that cannot otherwise tell thinking from waiting.
  * One gives the model a tool to ask the person through a dialog the host can see. One, only where
- * the task allows sub-agents, gives it the tool that starts them.
+ * the task allows sub-agents, gives it the tool that starts them. One, only where the task may use
+ * MCP servers, names them.
  */
 public class PiContainerSetup implements ContainerSetup {
+
+    private static final ContainerSetupChecks CHECKS = new ContainerSetupChecks("Pi");
 
     @Override
     public List<ContainerFile> files(SetupContext context) {
@@ -35,6 +40,11 @@ public class PiContainerSetup implements ContainerSetup {
                     ContainerFile.of(
                             PiSubagentExtension.FILE,
                             PiSubagentExtension.document(context.subagents())));
+        }
+
+        final List<McpServer> servers = CHECKS.mcpServers(context.mcpServers());
+        if (!servers.isEmpty()) {
+            files.add(PiMcpFile.of(servers));
         }
 
         if (!context.brokered() || !credentialed(context)) {
