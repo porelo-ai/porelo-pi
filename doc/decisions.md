@@ -11,7 +11,7 @@ Ordered by what each decision covers; when one was taken, `git log` answers.
 | What it covers | Decision |
 |---|---|
 | The agent in a task | [The endpoint is set by a file, not a variable](#the-endpoint-is-set-by-a-file-not-a-variable) - why an agent declares what shape of endpoint it can address; the one file the container gets |
-| The agent in a task | [The broker is reached through a relay in the task's namespace](#the-broker-is-reached-through-a-relay-in-the-tasks-namespace) - a host listener is unreachable or open to all; the broker stays on the host |
+| The agent in a task | [The broker is reached at a host address](#the-broker-is-reached-at-a-host-address) - it stays on the host and listens on the loopback only, which is mapped into the task |
 | The agent in a task | [What is proven about brokering this agent](#what-is-proven-about-brokering-this-agent) - OpenRouter and GitHub Copilot, measured; a Copilot model must be one Pi lists |
 | The agent in a task | [Pi does not check for a newer version in a task](#pi-does-not-check-for-a-newer-version-in-a-task) - the check could only fail, and never installs anything; pi.dev refused, no attribution sent to OpenRouter |
 | The agent in a task | [Pi shows nothing before work in a task](#pi-shows-nothing-before-work-in-a-task) - no dialog with a credential, without one, or headless; the status extension loads without a token |
@@ -61,29 +61,23 @@ are load-bearing:
   under `/api/v1`; a base URL without it answers 404, and one ending in `/v1` answers "model not
   found" to a client that appends its own version segment. The path arrives on the endpoint Porelo
   hands over, from the provider's definition.
-- **The address is literal, not `localhost`.** Node resolves `localhost` to `::1` first and the relay
-  binds IPv4, so `localhost` is a connection refused.
+- **The address is a name with one IPv4 entry.** `host.containers.internal` stands in the task's hosts
+  file with an IPv4 address and no IPv6 one, so Node never tries an address the broker does not listen on.
 
-## The broker is reached through a relay in the task's namespace
+## The broker is reached at a host address
 
-Pi can only address a URL. A host-side listener is either unreachable from the container or bound to
-every interface - measured on one machine:
+Pi can only address a URL. It gets `http://host.containers.internal:<port>`, the port of the task's own
+broker on the host, and Porelo places nothing in the task for it.
 
-```
-host itself                                : 200
-container -> host loopback via 169.254.1.2 : refused
-container -> its own 127.0.0.1             : refused
-```
+- **The broker listens on the host's loopback only**, never on every interface, so no other machine
+  reaches it. The loopback is mapped into the task under that name; where it cannot be mapped, the task is
+  refused.
+- **It answers only this task**: a request carries the task's token, over a connection of the account that
+  runs the task.
+- **The broker stays on the host**, where it holds the real credential and uses the host's own name
+  resolution and network. Inside the task its requests would be governed by the task's firewall.
 
-So the **listening end** moves into the task's network namespace: `porelo vault relay` binds
-`127.0.0.1` there and forwards to the broker's unix socket on the host. It resolves nothing and
-connects to nothing but a local file. When `vault.log` shows no request at all, `relay.log` beside it
-says whether Pi reached the relay.
-
-**The broker itself stays on the host.** Put in the namespace, it keeps the host's mount namespace,
-so it reads the host's `/etc/resolv.conf`, finds a resolver that does not exist there, and every
-request fails as "could not reach the provider". Its egress would also be governed by the task's own
-firewall rather than the host's.
+`vault.log` shows every request that reached the broker. When it shows none, Pi's own output is what says why.
 
 ## What is proven about brokering this agent
 

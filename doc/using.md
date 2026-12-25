@@ -57,6 +57,6 @@ You want to know why Pi gets no answer.
 | `401 token not accepted` | A request came without this task's token. |
 | `401 this task's token expired at …` | The task outlived `--token-hours`. Start it with a longer one. |
 | `503` | The vault is locked or the entry was removed. Run `porelo vault unlock`. |
-| no `request` line at all | Pi never reached the broker. Look at `relay.log` in the same directory. |
+| no `request` line at all | Pi never reached the broker. Check that `upstream` at the top of the log names the provider you meant, and read what Pi itself printed. |
 
 In detail: [the Copilot grant and what a task reaches](details.md).

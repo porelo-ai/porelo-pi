@@ -123,7 +123,7 @@ provider:
     dialect: native
 
     # A URL, not a socket: Pi registers a provider with a baseUrl and has nowhere to put a socket
-    # path. Porelo answers that by binding a relay inside this task's own network namespace.
+    # path. Porelo hands it the address of the task's own broker on the host.
     endpoint: url
 
 # The OAuth app 'porelo vault authorize github-copilot' grants, the one Pi signs in with without Porelo.

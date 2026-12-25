@@ -29,8 +29,8 @@ final class PiRoutingExtension {
      * Returns the extension that sends Pi's requests to the broker instead of the provider.
      *
      * @param provider Name of the provider, as Pi already knows it.
-     * @param endpoint Base URL Porelo is listening on, inside this container's namespace, with the
-     *     dialect's path already on it.
+     * @param endpoint Base URL of the task's broker on the host, with the dialect's path already on
+     *     it.
      * @param token Task-scoped token to present, standing in for the real credential.
      * @return File content.
      */

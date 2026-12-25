@@ -73,9 +73,9 @@ reasoning, with no cache writes.
 
 ## The broker's log
 
-`vault.log` in `/run/user/<uid>/porelo/<container>/` logs every request of the task; `relay.log` beside it
-shows what never reached the broker. A `401 from the provider` means the request reached the provider,
-which refused the credential. Every message and what to do about it:
+`vault.log` in `/run/user/<uid>/porelo/<container>/` logs every request of the task that reached the broker;
+one that never arrived leaves no line there, and only Pi's own output says why. A `401 from the provider`
+means the request reached the provider, which refused the credential. Every message and what to do about it:
 [when it does not work](using.md#when-it-does-not-work).
 
 Why it works the way it does:
