@@ -23,6 +23,11 @@ porelo-agent-pi_0.5.7~snapshot.0_amd64.deb
 porelo-agent-pi-0.5.7~snapshot.0-1.x86_64.rpm
 ```
 
+**The packages are for the machine that builds them**: `amd64` and `x86_64` on x86-64, `arm64` and `aarch64` on
+arm64, each with the Node, `fd` and `ripgrep` of its own architecture; on any other the build fails. The Build makes
+both, installs the arm64 ones beside Porelo's in its `arm64` job, and publishes the two together or neither. The
+acceptance suites run on x86-64. The arm64 bill is published as `porelo-agent-pi-arm64.cdx.json`.
+
 Both packages install `/usr/libexec/porelo/adapters/pi/adapter` and place
 `pi-tree.tar.gz` beside it. Porelo finds the adapter by its describe.
 
@@ -64,12 +69,12 @@ Three places, and the lockfile is the one that is easy to forget:
 cd src/main/npm && npm install --package-lock-only
 ```
 
-Nothing is fetched at image-build time: the tree is inside the package, so a task image
-builds with no network access at all. The Node runtime is pinned separately, by version
-and SHA-256, as `pin.node.*` properties in the pom, which `build-pi-tree.sh` gets from Maven and keeps no
-default of. So are `fd` and `ripgrep` (`pin.fd.*`, `pin.rg.*`), the musl builds Pi
-would otherwise download from GitHub at every start - `fd` for `@`-file autocomplete, `rg` for its
-grep tool - and they are linked onto `PATH` in the image, where Pi looks first.
+Nothing is fetched at image-build time: the tree is inside the package, so a task image builds with no network
+access at all. The Node runtime is pinned separately, by version and one SHA-256 per architecture, as
+`pin.node.*` properties in the pom, which `build-pi-tree.sh` gets from Maven and keeps no default of. So are
+`fd` and `ripgrep` (`pin.fd.*`, `pin.rg.*`), the musl builds Pi would otherwise download from GitHub at every
+start - `fd` for `@`-file autocomplete, `rg` for its grep tool - and they are linked onto `PATH` in the image,
+where Pi looks first.
 
 `PinAgreementTest` fails the build when the first three do not name one version. The Node runtime,
 its builder image (`pin.node.image.digest`) and the two tools are their own axis. The Node tarball is
@@ -107,9 +112,9 @@ one npm and installed by another is the thing `npm ci` exists to prevent. The ol
 in first, so unrelated dependencies keep the versions they had and the diff is the change that
 was asked for.
 
-**The Node runtime is a different axis and is not touched.** `pin.node.version` and `pin.node.sha256`
-pin what the tree is built against and shipped with; moving Pi is not a reason to move Node, and
-doing both at once would make a failure ambiguous.
+**The Node runtime is a different axis and is not touched.** `pin.node.version`, `pin.node.sha256` and
+`pin.node.arm64.sha256` pin what the tree is built against and shipped with; moving Pi is not a reason to move
+Node, and doing both at once would make a failure ambiguous.
 
 **The point is the stopping.** The run refuses to publish when an acceptance suite failed, when
 the third-party component set or a license changed, or when the upstream **major** version moved.
@@ -119,13 +124,13 @@ than the one before, and that is exactly the kind of change a person has to look
 
 An update merges itself once it is green. The run opens its request with a one-hour token of the GitHub App
 `porelo-update`, so the request's Build runs, and sets it to merge; GitHub squashes it onto `main` when the
-check *Build and unit tests* is green, and the push that makes publishes Pi. A red request stays open, and one
-the run stopped is never set to merge: its text says why. A request left behind by another push waits, and the
-next run replaces it.
+checks *Build and unit tests* and *Build and unit tests on arm64* are green, and the push that makes publishes
+Pi. A red request stays open, and one the run stopped is never set to merge: its text says why. A request left
+behind by another push waits, and the next run replaces it.
 
 **The pinned Ubuntu packages move the same way, once a day.** `packages.yml` resolves
-`packages/ubuntu-24.04.list` anew from the root packages in `packages/ubuntu-24.04.roots` and opens a request
-only for a list that installs in a fresh container. It and `package-list.sh` are copies of porelo-buildtools'
+`packages/ubuntu-24.04.list` and, on an arm64 runner, `packages/ubuntu-24.04-arm64.list` anew from the root
+packages in the `.roots` file beside each and opens a request only for a list that installs in a fresh container. It and `package-list.sh` are copies of porelo-buildtools'
 master, changed there first; `check-shared` refuses a copy that differs. Merging a package request starts no
 Build on `main` and publishes nothing.
 
@@ -135,12 +140,13 @@ Switched on in this order:
    `PORELO_UPDATE_APP_ID` and `PORELO_UPDATE_APP_PRIVATE_KEY` are available to it. Without them both jobs stop
    red.
 2. *Settings > General*: auto-merge and squash merging are allowed.
-3. A ruleset on `main` requires the status check *Build and unit tests* and branches to be up to date, with
-   squash as the only merge method, no required review and a bypass for whoever pushes to `main` directly, not
-   for the app. Without that rule the package job stops red, and so does an update that would merge itself;
-   the request stays open. A request the Build ignores, of documents or of `.github/` alone, never gets that
-   check and is merged by somebody with the bypass. A ruleset of the organization that asks for a review
-   exempts the app.
+3. A ruleset on `main` requires the status checks *Build and unit tests* and *Build and unit tests on arm64*
+   and branches to be up to date, with squash as the only merge method, no required review and a bypass for
+   whoever pushes to `main` directly, not for the app. Without that rule the package job stops red, and so
+   does an update that would merge itself; the request stays open. Both ask only whether some check is required:
+   with the arm64 one missing from the rule, a request whose arm64 job is red merges, and `main` publishes
+   neither architecture. A request the Build ignores, of documents or of `.github/` alone, never gets that check and is merged by somebody with the bypass. A ruleset of the
+   organization that asks for a review exempts the app.
 4. *Propose the pinned Ubuntu packages* is dispatched once, and its request is watched until it has merged
    itself.
 5. The repository variable `PORELO_UPDATE_AUTO_MERGE` is `true`. Until then an agent update waits for a person
@@ -158,10 +164,10 @@ of that profile without a tree fails it rather than skipping it.
 
 ## Publishing
 
-Where `PORELO_PUBLISH` is `true`, a push to `main` uploads the two packages to Artifactory, into the **same repositories
-Porelo itself publishes to** - `porelo-dist-deb` and `porelo-dist-rpm`. They belong
-together: this package declares `Depends: porelo`, so split across repositories an
-operator would have to configure both for the dependency to resolve.
+Where `PORELO_PUBLISH` is `true`, a push to `main` uploads the four packages, two for each architecture, to
+Artifactory once both builds are green, into the **same repositories Porelo itself publishes to** -
+`porelo-dist-deb` and `porelo-dist-rpm`. They belong together: this package declares `Depends: porelo`, so
+split across repositories an operator would have to configure both for the dependency to resolve.
 
 A pull request builds and packages but publishes nothing.
 
@@ -171,7 +177,8 @@ fails the build), the variable `JF_URL` (the platform url, **without** `/artifac
 the secret `JF_ACCESS_TOKEN`. The
 token needs Read, Deploy/Cache, **Annotate** and **Delete** on both repositories -
 Annotate because the Debian index is driven by properties, Delete because the bill's
-file name, `porelo-agent-pi.cdx.json`, is stable and every build overwrites it.
+file names, `porelo-agent-pi.cdx.json` and `porelo-agent-pi-arm64.cdx.json`, are stable and every build
+overwrites them.
 
 `.github/workflows/artifactory-smoke.yml` checks all of that in about twenty seconds,
 without building anything. Run it after rotating the token, or before wondering why a

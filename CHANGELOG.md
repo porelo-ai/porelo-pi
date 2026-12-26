@@ -12,6 +12,7 @@ entry rather than a heading. One sentence per change - `git log` has the detail.
 
 ### Added
 
+- `porelo-agent-pi` is published for arm64 too, as a .deb and an .rpm beside the x86-64 ones, and a task there runs Pi at the pinned version with Node, `fd` and `ripgrep` built for arm64.
 - A task's Pi knows the MCP servers the project grants it: the adapter writes each into its settings with the address of Porelo's gateway and the task's own token, never the server's key.
 - A task may allow Pi sub-agents: Pi gets a tool `subagent` that starts one more Pi per call, never more at the same time than the task allows, and the task's record shows each by name with its tool calls and tokens.
 - The adapter tells Porelo when Pi's provider answers that the usage limit is reached or the paid balance is spent, and when it resets where the answer names it; a short rate limit or any other error tells it nothing.

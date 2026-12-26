@@ -57,14 +57,22 @@
              and keeps no default of its own, so the release tool has one place to move each. The builder
              by digest, not tag: npm ci and the downloads' checksums all run inside it, and a tag is
              a name its owner may repoint. The image digest keeps its 'sha256:' because that is how the release
-             tool reads it from Docker Hub and writes it back. -->
+             tool reads it from Docker Hub and writes it back; it names an index that holds both architectures.
+             Each download has one digest for x86-64, 'sha256', and one for arm64, 'arm64.sha256'; the profiles
+             tree-amd64 and tree-aarch64 choose those the tree is built with. The arm64 addresses are written out
+             because the release tool writes the address of a further build; PinAgreementTest holds them to the script. -->
         <pin.node.version>22.24.0</pin.node.version>
         <pin.node.sha256>041b90ba23e6cdf953295aa9eb437e4eba1e161eb492d52b63c1860ae428a463</pin.node.sha256>
+        <pin.node.arm64.sha256>c43161714546e5d65752727747aa2cec49248b03429bc26d406a8c1b097cee85</pin.node.arm64.sha256>
         <pin.node.image.digest>sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070</pin.node.image.digest>
         <pin.fd.version>10.5.2</pin.fd.version>
         <pin.fd.sha256>7e2d07fa2b8807642aaec67b7e2972a9fbe4db26fcb340a7372392db42b26694</pin.fd.sha256>
+        <pin.fd.arm64.sha256>63ea52cb31586e6d98efa2f06d73d542f16c7d0c4af0f07b579aaf9714cf907a</pin.fd.arm64.sha256>
+        <pin.fd.arm64.url>https://github.com/sharkdp/fd/releases/download/v10.5.2/fd-v10.5.2-aarch64-unknown-linux-musl.tar.gz</pin.fd.arm64.url>
         <pin.rg.version>16.0.0</pin.rg.version>
         <pin.rg.sha256>54268ab4643c00a290a29b0086066d64b3f56236dd805ec64629a86f9bd29fd0</pin.rg.sha256>
+        <pin.rg.arm64.sha256>374f1886be881e8e8683d7107278f7af1b6017fda75eb97de71f5783f42b0110</pin.rg.arm64.sha256>
+        <pin.rg.arm64.url>https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-aarch64-unknown-linux-musl.tar.gz</pin.rg.arm64.url>
 
         <porelo.release.agent>Pi</porelo.release.agent>
         <porelo.release.definition>src/main/resources/agent/pi.yaml</porelo.release.definition>
@@ -78,13 +86,17 @@
 
         <!-- Each tree pin, moved on its own by naming it to the release tool's update. Where a release is read,
              where its digest is read, and which properties a move writes. Node's move also rewrites the
-             relock image, which spells out its version and image digest. -->
+             relock image, which spells out its version and image digest. 'also' names the arm64 build: a move
+             reads both digests before it writes either, so a release that lacks one moves none. -->
         <porelo.release.pin.node.label>Node</porelo.release.pin.node.label>
         <porelo.release.pin.node.property>pin.node.version</porelo.release.pin.node.property>
         <porelo.release.pin.node.upstream>node-lts https://nodejs.org/dist/index.json</porelo.release.pin.node.upstream>
         <porelo.release.pin.node.channel>22</porelo.release.pin.node.channel>
         <porelo.release.pin.node.digest>sums https://nodejs.org/dist/v{version}/SHASUMS256.txt node-v{version}-linux-x64.tar.gz</porelo.release.pin.node.digest>
         <porelo.release.pin.node.sha256>pin.node.sha256</porelo.release.pin.node.sha256>
+        <porelo.release.pin.node.also>linux-arm64</porelo.release.pin.node.also>
+        <porelo.release.pin.node.also.linux-arm64.digest>sums https://nodejs.org/dist/v{version}/SHASUMS256.txt node-v{version}-linux-arm64.tar.gz</porelo.release.pin.node.also.linux-arm64.digest>
+        <porelo.release.pin.node.also.linux-arm64.sha256>pin.node.arm64.sha256</porelo.release.pin.node.also.linux-arm64.sha256>
         <porelo.release.pin.node.image>https://hub.docker.com/v2/repositories/library/node/tags/{version}-slim</porelo.release.pin.node.image>
         <porelo.release.pin.node.image-property>pin.node.image.digest</porelo.release.pin.node.image-property>
         <porelo.release.pin.node.follows>porelo.release.npm.image</porelo.release.pin.node.follows>
@@ -94,12 +106,20 @@
         <porelo.release.pin.fd.upstream>github-latest https://api.github.com/repos/sharkdp/fd/releases/latest</porelo.release.pin.fd.upstream>
         <porelo.release.pin.fd.digest>github-asset https://api.github.com/repos/sharkdp/fd/releases/tags/v{version} fd-v[0-9.]+-x86_64-unknown-linux-musl\.tar\.gz</porelo.release.pin.fd.digest>
         <porelo.release.pin.fd.sha256>pin.fd.sha256</porelo.release.pin.fd.sha256>
+        <porelo.release.pin.fd.also>linux-arm64</porelo.release.pin.fd.also>
+        <porelo.release.pin.fd.also.linux-arm64.digest>github-asset https://api.github.com/repos/sharkdp/fd/releases/tags/v{version} fd-v[0-9.]+-aarch64-unknown-linux-musl\.tar\.gz</porelo.release.pin.fd.also.linux-arm64.digest>
+        <porelo.release.pin.fd.also.linux-arm64.sha256>pin.fd.arm64.sha256</porelo.release.pin.fd.also.linux-arm64.sha256>
+        <porelo.release.pin.fd.also.linux-arm64.url>pin.fd.arm64.url</porelo.release.pin.fd.also.linux-arm64.url>
 
         <porelo.release.pin.rg.label>ripgrep</porelo.release.pin.rg.label>
         <porelo.release.pin.rg.property>pin.rg.version</porelo.release.pin.rg.property>
         <porelo.release.pin.rg.upstream>github-latest https://api.github.com/repos/BurntSushi/ripgrep/releases/latest</porelo.release.pin.rg.upstream>
         <porelo.release.pin.rg.digest>github-asset https://api.github.com/repos/BurntSushi/ripgrep/releases/tags/{version} ripgrep-[0-9.]+-x86_64-unknown-linux-musl\.tar\.gz</porelo.release.pin.rg.digest>
         <porelo.release.pin.rg.sha256>pin.rg.sha256</porelo.release.pin.rg.sha256>
+        <porelo.release.pin.rg.also>linux-arm64</porelo.release.pin.rg.also>
+        <porelo.release.pin.rg.also.linux-arm64.digest>github-asset https://api.github.com/repos/BurntSushi/ripgrep/releases/tags/{version} ripgrep-[0-9.]+-aarch64-unknown-linux-musl\.tar\.gz</porelo.release.pin.rg.also.linux-arm64.digest>
+        <porelo.release.pin.rg.also.linux-arm64.sha256>pin.rg.arm64.sha256</porelo.release.pin.rg.also.linux-arm64.sha256>
+        <porelo.release.pin.rg.also.linux-arm64.url>pin.rg.arm64.url</porelo.release.pin.rg.also.linux-arm64.url>
 
         <!-- The published contract this builds against. Nothing else of Porelo's is on the
              classpath, and no checkout of the porelo repository is needed to build here. -->
@@ -310,6 +330,40 @@
 
     <profiles>
 
+        <!-- Which downloads Pi's tree is built with: those for the machine that builds. porelo-parent's
+             profiles of the same activation set the packages' architecture and the processor baseline. On
+             another architecture nothing is set, and build-pi-tree.sh refuses to run. -->
+
+        <profile>
+            <id>tree-amd64</id>
+            <activation>
+                <os>
+                    <arch>amd64</arch>
+                </os>
+            </activation>
+            <properties>
+                <tree.platform>linux-x64</tree.platform>
+                <tree.node.sha256>${pin.node.sha256}</tree.node.sha256>
+                <tree.fd.sha256>${pin.fd.sha256}</tree.fd.sha256>
+                <tree.rg.sha256>${pin.rg.sha256}</tree.rg.sha256>
+            </properties>
+        </profile>
+
+        <profile>
+            <id>tree-aarch64</id>
+            <activation>
+                <os>
+                    <arch>aarch64</arch>
+                </os>
+            </activation>
+            <properties>
+                <tree.platform>linux-arm64</tree.platform>
+                <tree.node.sha256>${pin.node.arm64.sha256}</tree.node.sha256>
+                <tree.fd.sha256>${pin.fd.arm64.sha256}</tree.fd.sha256>
+                <tree.rg.sha256>${pin.rg.arm64.sha256}</tree.rg.sha256>
+            </properties>
+        </profile>
+
         <!-- Requires GraalVM as JAVA_HOME. Produces target/porelo-agent-pi, which is
              installed into the agent directory and started by Porelo on demand. -->
 
@@ -331,11 +385,11 @@
                                 <configuration>
                                     <imageName>porelo-agent-pi</imageName>
                                     <mainClass>org.fuin.porelo.agent.impl.pi.PiAgent</mainClass>
-                                    <!-- The x86-64 baseline: native-image's default is v3,
-                                         and a CPU or VM without AVX2 would install the package and not start it.
-                                         NativeCpuCheck holds the binary to exactly the baseline. -->
+                                    <!-- The baseline of the architecture built on: native-image's default is
+                                         higher, and an older CPU or VM would install the package and not start it.
+                                         check-linkage holds the binary to exactly the baseline. -->
                                     <buildArgs>
-                                        <buildArg>-march=x86-64</buildArg>
+                                        <buildArg>-march=${porelo.native.march}</buildArg>
                                     </buildArgs>
                                 </configuration>
                             </execution>
@@ -401,28 +455,12 @@
                         </executions>
                     </plugin>
 
-                    <!-- Before the packages, and declared first because both bind to verify: the
-                         binary is checked for the CPU it needs before anything is packed. -->
+                    <!-- Before the packages, and declared first because both bind to verify. -->
 
                     <plugin>
                         <groupId>org.apache.maven.plugins</groupId>
                         <artifactId>maven-failsafe-plugin</artifactId>
                         <executions>
-                            <execution>
-                                <id>native-cpu</id>
-                                <goals>
-                                    <goal>integration-test</goal>
-                                    <goal>verify</goal>
-                                </goals>
-                                <configuration>
-                                    <includes>
-                                        <include>**/NativeCpuCheck.java</include>
-                                    </includes>
-                                    <systemPropertyVariables>
-                                        <porelo.native.binary>${project.build.directory}/${project.artifactId}</porelo.native.binary>
-                                    </systemPropertyVariables>
-                                </configuration>
-                            </execution>
                             <!-- What only the built tree can answer. Here rather than in the unit phase, which
                                  runs before prepare-package has built the tree and so could only ever skip. -->
                             <execution>
@@ -455,7 +493,7 @@
                                 </goals>
                                 <configuration>
                                     <name>${project.artifactId}</name>
-                                    <deb>${project.build.directory}/${project.artifactId}_${agent.package.version}_amd64.deb</deb>
+                                    <deb>${project.build.directory}/${project.artifactId}_${agent.package.version}_${porelo.arch.deb}.deb</deb>
                                     <controlDir>${project.basedir}/src/deb/control</controlDir>
                                     <dataSet>
                                         <!-- The tree, which is most of what an operator installs. -->
@@ -543,7 +581,7 @@
                             <!-- Without this a snapshot build gets a timestamp release and the
                                  rpm and the deb disagree about what version they are. -->
                             <forceRelease>true</forceRelease>
-                            <architecture>x86_64</architecture>
+                            <architecture>${porelo.arch.rpm}</architecture>
                             <group>Applications/System</group>
                             <!-- The adapter, and the tree it ships: the same set as the tarball's stanza in
                                  src/deb/copyright/copyright, which BuiltTreeCheck holds to the tree's bill. -->
@@ -655,13 +693,14 @@
                                     </arguments>
                                     <environmentVariables>
                                         <JAVA_CMD>${java.home}/bin/java</JAVA_CMD>
+                                        <TREE_PLATFORM>${tree.platform}</TREE_PLATFORM>
                                         <NODE_VERSION>${pin.node.version}</NODE_VERSION>
-                                        <NODE_SHA256>${pin.node.sha256}</NODE_SHA256>
+                                        <NODE_SHA256>${tree.node.sha256}</NODE_SHA256>
                                         <NODE_IMAGE_DIGEST>${pin.node.image.digest}</NODE_IMAGE_DIGEST>
                                         <FD_VERSION>${pin.fd.version}</FD_VERSION>
-                                        <FD_SHA256>${pin.fd.sha256}</FD_SHA256>
+                                        <FD_SHA256>${tree.fd.sha256}</FD_SHA256>
                                         <RG_VERSION>${pin.rg.version}</RG_VERSION>
-                                        <RG_SHA256>${pin.rg.sha256}</RG_SHA256>
+                                        <RG_SHA256>${tree.rg.sha256}</RG_SHA256>
                                     </environmentVariables>
                                 </configuration>
                             </execution>
@@ -716,7 +755,8 @@
                                 </configuration>
                             </execution>
                             <!-- The binary against what both packages declare: every library it needs, and no
-                                 symbol version above its floor, nor a floor above the oldest system supported.
+                                 symbol version above its floor, nor a floor above the oldest system supported;
+                                 and the CPU features it requires against the architecture's baseline.
                                  At integration-test, so it runs before anything is packed. -->
                             <execution>
                                 <id>check-linkage</id>
@@ -739,6 +779,8 @@
                                         <argument>libz.so.1=ZLIB:${package.zlib.floor}</argument>
                                         <argument>--ceiling</argument>
                                         <argument>GLIBC=${package.glibc.ceiling}</argument>
+                                        <argument>--march</argument>
+                                        <argument>${porelo.native.march}</argument>
                                         <argument>${project.build.directory}/${project.artifactId}</argument>
                                     </arguments>
                                 </configuration>
@@ -780,7 +822,7 @@
 
                     <!-- After both packages, and declared after them because all bind to verify: the
                          third-party notices and the agent protocol the built .deb and .rpm carry.
-                         Surefire rather than failsafe, whose executions sit with native-cpu above,
+                         Surefire rather than failsafe, whose executions sit with built-tree above,
                          before the packages exist. -->
 
                     <plugin>

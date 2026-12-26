@@ -1,6 +1,6 @@
 # Every outside host the Build, its tests and the update workflow fetch from, and how each fetch is made.
 hosts:
-  # Node, which runs Pi, at the version and digest the pom pins.
+  # Node, which runs Pi, at the version and digests the pom pins, for both architectures.
   - host: nodejs.org
     kind: file
     mechanism: pinned_fetch
@@ -8,8 +8,11 @@ hosts:
       - pom: pom.xml
         url: "https://nodejs.org/dist/v${pin.node.version}/node-v${pin.node.version}-linux-x64.tar.gz"
         sha256: pin.node.sha256
+      - pom: pom.xml
+        url: "https://nodejs.org/dist/v${pin.node.version}/node-v${pin.node.version}-linux-arm64.tar.gz"
+        sha256: pin.node.arm64.sha256
 
-  # The two search tools Pi would otherwise download. shfmt and the pinned GraalVM come from here too; their pins and
+  # The two search tools Pi would otherwise download, for both architectures. shfmt and the pinned GraalVM come from here too; their pins and
   # second copies are porelo-buildtools' own.
   - host: github.com
     kind: file
@@ -19,16 +22,23 @@ hosts:
         url: "https://github.com/sharkdp/fd/releases/download/v${pin.fd.version}/fd-v${pin.fd.version}-x86_64-unknown-linux-musl.tar.gz"
         sha256: pin.fd.sha256
       - pom: pom.xml
+        url: "https://github.com/sharkdp/fd/releases/download/v${pin.fd.version}/fd-v${pin.fd.version}-aarch64-unknown-linux-musl.tar.gz"
+        sha256: pin.fd.arm64.sha256
+      - pom: pom.xml
         url: "https://github.com/BurntSushi/ripgrep/releases/download/${pin.rg.version}/ripgrep-${pin.rg.version}-x86_64-unknown-linux-musl.tar.gz"
         sha256: pin.rg.sha256
+      - pom: pom.xml
+        url: "https://github.com/BurntSushi/ripgrep/releases/download/${pin.rg.version}/ripgrep-${pin.rg.version}-aarch64-unknown-linux-musl.tar.gz"
+        sha256: pin.rg.arm64.sha256
 
-  # The image Pi's tree is built in.
+  # The image Pi's tree is built in, and the one the arm64 job installs the .rpm in.
   - host: docker.io
     kind: image
     mechanism: porelo-image
     pins:
       - pom: pom.xml
         image: "docker.io/library/node:${pin.node.version}-slim@${pin.node.image.digest}"
+      - file: .github/images/fedora
 
   # The image packages.yml installs a moved package list in, by digest.
   - host: docker.io
@@ -65,6 +75,12 @@ hosts:
   - host: azure.archive.ubuntu.com
     kind: package
     mechanism: porelo-packages
+  - host: azure.ports.ubuntu.com
+    kind: package
+    mechanism: porelo-packages
+  - host: ports.ubuntu.com
+    kind: package
+    mechanism: porelo-packages
   - host: archive.ubuntu.com
     kind: package
     mechanism: porelo-packages
@@ -86,7 +102,7 @@ hosts:
     kind: api
     mechanism: pinned_retry
 
-  # Porelo's own packages, which an acceptance leg installs from there.
+  # Porelo's own packages, which an acceptance leg and the arm64 job install from there.
   - host: fuinorg.jfrog.io
     kind: package
     mechanism: none

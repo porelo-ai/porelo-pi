@@ -25,7 +25,7 @@ TARGET="$MODULE/target/tree"
 # The pins - the Node runtime, the builder image it is built in by digest, fd and ripgrep - come from
 # pom.xml, which Maven passes in; this script keeps no default of its own, so nothing here can drift
 # from what the release tool moves. Run it from Maven.
-for pin in NODE_VERSION NODE_SHA256 NODE_IMAGE_DIGEST FD_VERSION FD_SHA256 RG_VERSION RG_SHA256; do
+for pin in TREE_PLATFORM NODE_VERSION NODE_SHA256 NODE_IMAGE_DIGEST FD_VERSION FD_SHA256 RG_VERSION RG_SHA256; do
     [ -n "${!pin:-}" ] || {
         echo "build-pi-tree: $pin is not set - run this from Maven, which passes the pins from pom.xml" >&2
         exit 2
@@ -41,6 +41,13 @@ refuse() {
     echo "build-pi-tree: $1" >&2
     exit 2
 }
+# Node's name of the platform, from Maven with the digests, and this machine's own must agree: the builder image runs
+# as the machine's, so a tree for another one would be a mix of both.
+MACHINE="$(uname -m)"
+case "$TREE_PLATFORM/$MACHINE" in
+linux-x64/x86_64 | linux-arm64/aarch64) ;;
+*) refuse "a tree is built for linux-x64 on x86_64 or linux-arm64 on aarch64, not for '$TREE_PLATFORM' on $MACHINE" ;;
+esac
 [[ "$NODE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] ||
     refuse "NODE_VERSION='$NODE_VERSION' is not a version"
 [[ "$NODE_SHA256" =~ ^[0-9a-f]{64}$ ]] ||
@@ -177,13 +184,14 @@ rm -rf "$TARGET/sbom-tool"
 # shellcheck source=SCRIPTDIR/../.github/actions/porelo-fetch/pinned.sh
 . "$MODULE/.github/actions/porelo-fetch/pinned.sh"
 DOWNLOADS="$MODULE/target/pi-downloads"
-pinned_fetch "https://nodejs.org/dist/v$NODE_VERSION/node-v$NODE_VERSION-linux-x64.tar.gz" "$NODE_SHA256" \
-    "$DOWNLOADS/node.tar.gz"
-MUSL=x86_64-unknown-linux-musl.tar.gz
-pinned_fetch "https://github.com/sharkdp/fd/releases/download/v$FD_VERSION/fd-v$FD_VERSION-$MUSL" "$FD_SHA256" \
-    "$DOWNLOADS/fd.tar.gz"
-pinned_fetch "https://github.com/BurntSushi/ripgrep/releases/download/$RG_VERSION/ripgrep-$RG_VERSION-$MUSL" \
-    "$RG_SHA256" "$DOWNLOADS/rg.tar.gz"
+# Each address once, for the download and for the bill below.
+MUSL="$MACHINE-unknown-linux-musl.tar.gz"
+NODE_URL="https://nodejs.org/dist/v$NODE_VERSION/node-v$NODE_VERSION-$TREE_PLATFORM.tar.gz"
+FD_URL="https://github.com/sharkdp/fd/releases/download/v$FD_VERSION/fd-v$FD_VERSION-$MUSL"
+RG_URL="https://github.com/BurntSushi/ripgrep/releases/download/$RG_VERSION/ripgrep-$RG_VERSION-$MUSL"
+pinned_fetch "$NODE_URL" "$NODE_SHA256" "$DOWNLOADS/node.tar.gz"
+pinned_fetch "$FD_URL" "$FD_SHA256" "$DOWNLOADS/fd.tar.gz"
+pinned_fetch "$RG_URL" "$RG_SHA256" "$DOWNLOADS/rg.tar.gz"
 mkdir -p "$TARGET/.downloads"
 cp "$DOWNLOADS/node.tar.gz" "$DOWNLOADS/fd.tar.gz" "$DOWNLOADS/rg.tar.gz" "$TARGET/.downloads/"
 
@@ -232,15 +240,15 @@ in_builder -- '
     refuse "no classpath for Porelo's release tool - run this from Maven, which passes it"
 "$JAVA_CMD" -cp "$RELEASE_CLASSPATH" org.fuin.porelo.release.Main add-component \
     "$TARGET/pi/sbom.cdx.json" --name node --version "$NODE_VERSION" \
-    --url "https://nodejs.org/dist/v$NODE_VERSION/node-v$NODE_VERSION-linux-x64.tar.gz" \
+    --url "$NODE_URL" \
     --sha256 "$NODE_SHA256" --license MIT
 "$JAVA_CMD" -cp "$RELEASE_CLASSPATH" org.fuin.porelo.release.Main add-component \
     "$TARGET/pi/sbom.cdx.json" --name fd --version "$FD_VERSION" \
-    --url "https://github.com/sharkdp/fd/releases/download/v$FD_VERSION/fd-v$FD_VERSION-x86_64-unknown-linux-musl.tar.gz" \
+    --url "$FD_URL" \
     --sha256 "$FD_SHA256" --license "MIT OR Apache-2.0"
 "$JAVA_CMD" -cp "$RELEASE_CLASSPATH" org.fuin.porelo.release.Main add-component \
     "$TARGET/pi/sbom.cdx.json" --name ripgrep --version "$RG_VERSION" \
-    --url "https://github.com/BurntSushi/ripgrep/releases/download/$RG_VERSION/ripgrep-$RG_VERSION-x86_64-unknown-linux-musl.tar.gz" \
+    --url "$RG_URL" \
     --sha256 "$RG_SHA256" --license "Unlicense OR MIT"
 
 cp "$TARGET/pi/sbom.cdx.json" "$MODULE/target/pi-tree-sbom.cdx.json"

@@ -357,7 +357,8 @@ jobs:
                         echo "**Green.** Unit suite, the pin check against the published manifest, both"
                         echo "packages, an unchanged third-party component set apart from what moved, and the"
                         echo "acceptance suites on Ubuntu and Fedora against these packages rather than the"
-                        echo "published ones."
+                        echo "published ones. All on x86-64; this request's Build builds and installs the arm64"
+                        echo "packages."
                     fi
                   } > "$RUNNER_TEMP/body.md"
                   if [ -n "$REPLACES" ]; then

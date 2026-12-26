@@ -7,15 +7,22 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.MessageDigest;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HexFormat;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.fuin.porelo.contracts.base.Json;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 /**
  * The shipped Pi version, and the Node runtime it runs on, agree everywhere they are written.
@@ -59,6 +66,10 @@ class PinAgreementTest {
                     "pin.fd.sha256",
                     "pin.rg.version",
                     "pin.rg.sha256");
+
+    /** Node's name of each platform a tree is built for, by what the JVM calls the processor. */
+    private static final Map<String, String> PLATFORMS =
+            Map.of("amd64", "linux-x64", "aarch64", "linux-arm64");
 
     private static final List<String> SCRIPT_PINS =
             List.of(
@@ -161,6 +172,114 @@ class PinAgreementTest {
                 .singleElement()
                 .asString()
                 .contains("pin.node.sha256");
+    }
+
+    @Test
+    void thePomPinsAnotherDigestForEachArchitecture() throws IOException {
+
+        final String pom = pom();
+
+        for (final String tool : List.of("node", "fd", "rg")) {
+            assertThat(pinned(pom, "pin." + tool + ".arm64.sha256"))
+                    .as("the arm64 digest of %s", tool)
+                    .isNotNull()
+                    .isNotEqualTo(pinned(pom, "pin." + tool + ".sha256"));
+        }
+    }
+
+    // Harm: a package for one architecture whose Node, fd or ripgrep is the other's, or whose bill
+    // says so.
+    @ParameterizedTest(name = "{0}")
+    @CsvSource({"linux-x64, x86_64", "linux-arm64, aarch64"})
+    void theTreeAndItsBillTakeTheDownloadsOfTheArchitectureBuiltFor(
+            final String platform, final String machine, @TempDir final Path dir) throws Exception {
+
+        final String pom = pom();
+        final String node = pinned(pom, "pin.node.version");
+        final String fd = pinned(pom, "pin.fd.version");
+        final String rg = pinned(pom, "pin.rg.version");
+        final String musl = "-" + machine + "-unknown-linux-musl.tar.gz";
+        final List<String> expected =
+                List.of(
+                        "https://nodejs.org/dist/v%s/node-v%s-%s.tar.gz"
+                                .formatted(node, node, platform),
+                        "https://github.com/sharkdp/fd/releases/download/v%s/fd-v%s%s"
+                                .formatted(fd, fd, musl),
+                        "https://github.com/BurntSushi/ripgrep/releases/download/%s/ripgrep-%s%s"
+                                .formatted(rg, rg, musl));
+        final Path stubs = dir.resolve("stubs");
+        ScriptRuns.stub(stubs, "uname", "echo " + machine);
+        ScriptRuns.stub(stubs, "java", "exit 0");
+        // Every download is this text, so its digest stands in for the three pins.
+        final String digest =
+                HexFormat.of()
+                        .formatHex(
+                                MessageDigest.getInstance("SHA-256")
+                                        .digest("marker".getBytes(StandardCharsets.UTF_8)));
+        final Map<String, String> env = new HashMap<>();
+        env.put("TREE_PLATFORM", platform);
+        env.put("NODE_SHA256", digest);
+        env.put("FD_SHA256", digest);
+        env.put("RG_SHA256", digest);
+        env.put("JAVA_CMD", stubs.resolve("java").toAbsolutePath().toString());
+
+        final Processes.Result run =
+                buildTree(
+                        dir,
+                        "docker.io/library/node:22-slim@sha256:" + "a".repeat(64),
+                        env,
+                        null,
+                        """
+                        while [ $# -gt 0 ]; do
+                            [ "$1" != -o ] || printf marker >"$2"
+                            shift
+                        done
+                        printf 200
+                        """);
+
+        assertThat(
+                        ScriptRuns.calls(stubs, "curl").stream()
+                                .map(call -> call.substring(call.lastIndexOf(' ') + 1)))
+                .as("what is downloaded for %s:%n%s", platform, run.output())
+                .containsExactlyElementsOf(expected);
+        assertThat(
+                        ScriptRuns.calls(stubs, "java").stream()
+                                .map(call -> call.replaceFirst(".* --url (\\S+) .*", "$1")))
+                .as("what the bill names for %s:%n%s", platform, run.output())
+                .containsExactlyElementsOf(expected);
+        if (platform.equals("linux-arm64")) {
+            // The release tool writes these two from the release it reads the digest of.
+            assertThat(List.of(pinned(pom, "pin.fd.arm64.url"), pinned(pom, "pin.rg.arm64.url")))
+                    .as("the arm64 addresses in pom.xml")
+                    .isEqualTo(expected.subList(1, 3));
+        }
+    }
+
+    // The last one is what Maven hands over where no profile matched the processor.
+    @ParameterizedTest(name = "{0} on {1}")
+    @CsvSource({
+        "linux-x64, aarch64",
+        "linux-arm64, x86_64",
+        "linux-riscv64, riscv64",
+        "${tree.platform}, x86_64"
+    })
+    void refusesATreeForAnotherProcessor(
+            final String platform, final String machine, @TempDir final Path dir) throws Exception {
+
+        ScriptRuns.stub(dir.resolve("stubs"), "uname", "echo " + machine);
+
+        final Processes.Result refused =
+                buildTree(
+                        dir,
+                        "docker.io/library/node:22-slim@sha256:" + "a".repeat(64),
+                        Map.of("TREE_PLATFORM", platform),
+                        null);
+
+        assertThat(refused.exit()).as("exit:%n%s", refused.output()).isEqualTo(2);
+        assertThat(refused.output()).contains("not for '" + platform + "' on " + machine);
+        assertThat(ScriptRuns.calls(dir.resolve("stubs"), "podman"))
+                .as("podman calls before the refusal")
+                .isEmpty();
     }
 
     @Test
@@ -383,6 +502,19 @@ class PinAgreementTest {
             final Map<String, String> more,
             final String node)
             throws IOException, InterruptedException {
+        // The downloads come after the first podman call; a 404 fails them at once, without the
+        // network.
+        return buildTree(module, builder, more, node, "echo 404");
+    }
+
+    /** Runs a copy of the build script as above, with a curl stub of the given body. */
+    private static Processes.Result buildTree(
+            final Path module,
+            final String builder,
+            final Map<String, String> more,
+            final String node,
+            final String curl)
+            throws IOException, InterruptedException {
         Files.createDirectories(module.resolve("buildtools"));
         Files.copy(BUILD_SCRIPT, module.resolve(BUILD_SCRIPT));
         Files.createDirectories(module.resolve("src/main/npm"));
@@ -399,20 +531,22 @@ class PinAgreementTest {
         Files.copy(pinned, module.resolve(pinned));
         final Path stubs = module.resolve("stubs");
         ScriptRuns.stub(stubs, "podman", "exit 0");
-        // The downloads come after the first podman call; a 404 fails them at once, without the
-        // network.
-        ScriptRuns.stub(stubs, "curl", "echo 404");
+        ScriptRuns.stub(stubs, "curl", curl);
         if (node != null) {
             ScriptRuns.stub(stubs, "node", node);
         }
         final String pom = pom();
         final ProcessBuilder run =
-                new ProcessBuilder("bash", module.resolve(BUILD_SCRIPT).toString())
+                new ProcessBuilder(
+                                "bash", module.resolve(BUILD_SCRIPT).toString(), "release-tool.jar")
                         .directory(module.toFile());
         final Map<String, String> env = run.environment();
-        for (int i = 0; i < TREE_PINS.size(); i++) {
-            final String value = pinned(pom, TREE_PINS.get(i));
-            assertThat(value).as("%s in pom.xml", TREE_PINS.get(i)).isNotNull();
+        final String platform = platform();
+        env.put("TREE_PLATFORM", platform);
+        final List<String> pins = treePins(platform);
+        for (int i = 0; i < pins.size(); i++) {
+            final String value = pinned(pom, pins.get(i));
+            assertThat(value).as("%s in pom.xml", pins.get(i)).isNotNull();
             env.put(SCRIPT_PINS.get(i), value);
         }
         env.put("PI_BUILDER_IMAGE", builder);
@@ -567,12 +701,27 @@ class PinAgreementTest {
     static List<String> runtimeDisagreements(final String pom) {
 
         final List<String> problems = new ArrayList<>();
-        for (final String name : TREE_PINS) {
+        final Set<String> names = new LinkedHashSet<>();
+        PLATFORMS.values().forEach(platform -> names.addAll(treePins(platform)));
+        for (final String name : names) {
             if (pinned(pom, name) == null) {
                 problems.add("pom.xml pins no " + name + " - build-pi-tree.sh would refuse to run");
             }
         }
         return problems;
+    }
+
+    /** The pom's pins a platform's tree is built from, in the order of {@link #SCRIPT_PINS}. */
+    private static List<String> treePins(final String platform) {
+        return platform.equals("linux-arm64")
+                ? TREE_PINS.stream().map(pin -> pin.replace(".sha256", ".arm64.sha256")).toList()
+                : TREE_PINS;
+    }
+
+    private static String platform() {
+        final String platform = PLATFORMS.get(System.getProperty("os.arch"));
+        assertThat(platform).as("a tree for %s", System.getProperty("os.arch")).isNotNull();
+        return platform;
     }
 
     /**

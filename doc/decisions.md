@@ -424,7 +424,8 @@ machine tooling, under the same rule, once for every repository.
 line 22, the two tools from their newest GitHub release - where its digest is read, and the properties
 a move writes. A Node move also rewrites `porelo.release.npm.image`, which spells out its version and
 image digest, so the relock image cannot part from the builder. `UpdateRulesTest` fails when a tree pin
-is not declared to the tool, not followed by the job, or not offered when the job is dispatched.
+is not declared to the tool, not followed by the job, or not offered when the job is dispatched. Each has
+one digest per architecture, and a move reads both before it writes either, so a release that lacks one moves none.
 
 **One run, one pull request, one commit per move.** A request per item, each verified on its own,
 would build the tree and rent machines once per item, one after another, and the requests would
@@ -452,6 +453,7 @@ with more lines and hide them behind a process API. What matters in it is its in
 
 **Its regression matrix.** Each of these is refused with exit 2, executing nothing:
 
+    TREE_PLATFORM=linux-arm64           (on x86_64; or any other pair but linux-x64 there and linux-arm64 on aarch64)
     NODE_VERSION='22.20.0; touch /tmp/pwned'
     NODE_VERSION='22.20.0$(id)'
     NODE_VERSION="'; rm -rf /out; '"
@@ -476,7 +478,8 @@ nested container: the task has no `newuidmap` and no subordinate ids of its own.
 So `buildtools/build-pi-tree.sh` runs its four builder steps either in the pinned Node image through
 podman, or - with `PI_TREE_DIRECT=1`, as `porelo.yml` sets it - directly under `env -i` with the
 pinned Node on `PATH`. It refuses a direct build unless `node --version` is `v$NODE_VERSION`, and
-`PinAgreementTest` holds `porelo.yml` to `pom.xml`'s `pin.node.version` and `pin.node.sha256`.
+`PinAgreementTest` holds `porelo.yml` to `pom.xml`'s `pin.node.version` and `pin.node.sha256`,
+the x86-64 one, since that image is built on x86-64 alone.
 
 **Both ways make the same tree.** The script sets `umask 022` at its start so the modes are the
 build's rather than the caller's (a host's `002` otherwise leaves directories and files `775`/`664`
