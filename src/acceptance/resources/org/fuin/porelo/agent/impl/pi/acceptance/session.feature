@@ -66,40 +66,74 @@ Feature: A task that comes back continues the conversation it was having
         And the vault holds the value of "PORELO_E2E_OPENROUTER_API_KEY" as "openrouter" of kind "api-key"
         And a project called "pair" of class "guarded" with a file in it
         # Counted from outside while they run: each runs a sleep of a length nothing else in the container has.
+        # The command prints what nobody can guess, and the prompt does not say so, since a model that knows the
+        # answer gives it without running anything. One that still skips a command does not fail this: the record is
+        # held to the sleeps seen, and three sub-agents that ran one, asked for at the same time, show the limit. The
+        # sleeps alone would miss a third sub-agent that is slow to start its own, so the recorded lives count too.
         When a script runs:
             """
             set -u
             since=$(date -u +%Y-%m-%dT%H:%M:%SZ); seen=$(mktemp)
-            (while :; do podman top porelo-pair_duo args 2>/dev/null | grep -cE '^sleep 9 *$' >> "$seen"; sleep 1; done) >/dev/null 2>&1 &
+            (while :; do podman top porelo-pair_duo pid args 2>/dev/null | grep -E '^[0-9]+ +sleep 9 *$'; echo sample; sleep 1; done) >"$seen" 2>/dev/null &
             watch=$!; trap 'kill "$watch"; rm -f "$seen"' EXIT
-            timeout 400 porelo task start duo --project pair --repository pair --subagents 2 --agent pi --provider openrouter --model ${PORELO_E2E_MODEL} --prompt 'Start four sub-agents with your subagent tool named one, two, three and four, all in one message. Each runs the shell command "sleep 9; echo marker" in the foreground and answers with its output. Answer DONE when all four have answered.'
+            timeout 400 porelo task start duo --project pair --repository pair --subagents 2 --agent pi --provider openrouter --model ${PORELO_E2E_MODEL} --prompt 'Start four sub-agents with your subagent tool named one, two, three and four, all in one message. Each runs the shell command "sleep 9; cat /proc/sys/kernel/random/uuid" in the foreground and answers with its output. Answer DONE when all four have answered.'
             echo "start exit $?"
-            most=$(sort -n "$seen" | tail -n 1); echo "the most sleeps at the same time: ${most:-none}"
             porelo task status duo --json > "$seen.status"; porelo task logs duo task.log > "$seen.log"; porelo task records --project pair --since "$since" --json > "$seen.records"
-            python3 - "$seen.status" "$seen.records" "$seen.log" <<'P'
+            python3 - "$seen.status" "$seen.records" "$seen.log" "$seen" <<'P'
             import json, sys
+            from datetime import datetime
             found = json.load(open(sys.argv[2]))
             calls = [c for r in (found["records"] if isinstance(found, dict) else found) for c in r["toolCalls"]]
             subs = [c for c in calls if c["kind"] == "sub-agent"]
             print("sub-agents in the record:", sorted(str(c["subAgent"]) for c in subs))
-            shells = [[c["command"] for c in calls if c["parent"] == s["id"] and c["kind"] == "shell"] for s in subs]
+            seconds = lambda at: datetime.fromisoformat(at[:19] + "+00:00").timestamp() + float("0" + at[19:].rstrip("Z"))
+            # Half a second off each end, since a start is worked out from the end's arrival and the next one follows at once.
+            lives = [(seconds(s["start"]), seconds(s["end"]) - 0.5) for s in subs if s["end"]]
+            alive = max((sum(a <= start < b for a, b in lives) for start, _ in lives), default=0)
+            ids = [s["id"] for s in subs]
+            shells = [c["command"] for c in calls if c["parent"] in ids and c["kind"] == "shell"]
+            recorded = sum("sleep 9" in (c or "") for c in shells)
+            sleepers = len({c["parent"] for c in calls if c["parent"] in ids and "sleep 9" in (c["command"] or "")})
             own = sum((s["tokens"] or {}).get("output") or 0 for s in subs)
             total = json.load(open(sys.argv[1]))["usage"]["totals"]["output"]["tokens"]
             # The parent's own answers are the only ones in its log; the task's usage must hold the sub-agents' too.
-            parent = 0
+            parent = asked = waiting = together = 0
             for line in open(sys.argv[3]):
                 try:
                     event = json.loads(line)
                 except ValueError:
                     continue
-                if isinstance(event, dict) and event.get("type") == "message_end" and event["message"].get("role") == "assistant":
+                if not isinstance(event, dict):
+                    continue
+                if event.get("type") == "message_end" and event["message"].get("role") == "assistant":
                     parent += event["message"].get("usage", {}).get("output", 0)
+                if event.get("toolName") == "subagent" and event.get("type") == "tool_execution_start":
+                    asked, waiting = asked + 1, waiting + 1
+                    together = max(together, waiting)
+                if event.get("toolName") == "subagent" and event.get("type") == "tool_execution_end":
+                    waiting -= 1
+            samples = [[row.split()[0] for row in s.splitlines()] for s in open(sys.argv[4]).read().split("sample\n")]
+            most, ran = max(map(len, samples)), len({pid for s in samples for pid in s})
+            print("the most sleeps at the same time:", most, "sleeps seen:", ran, "recorded:", recorded, "of sub-agents:", sleepers)
+            print("the most sub-agents alive at the same time in the record:", alive)
+            print("sub-agents asked for:", asked, "at the same time:", together)
             print("their shell commands:", shells, "output tokens: theirs", own, "the parent's", parent, "the task's", total)
-            good = len(subs) == 4 and all(s["subAgent"] and s["end"] for s in subs)
-            sys.exit(0 if good and all(any("sleep 9" in (c or "") for c in s) for s in shells) and own > 0 and total >= parent + own else 1)
+            wrong = []
+            if ran < 3 or sleepers < 3 or together < 3:
+                wrong.append("fewer than three ran a sleep, by what was seen or by the record, or were asked for at once: no proof of the limit")
+            if most != 2 or alive != 2:
+                wrong.append("the limit is 2 at the same time")
+            if recorded != ran:
+                wrong.append("the record does not hold the sleeps seen")
+            if len(subs) != asked or not all(s["subAgent"] and s["end"] for s in subs):
+                wrong.append("the record does not hold each sub-agent with its name and end")
+            if not all((s["tokens"] or {}).get("output") for s in subs) or total < parent + own:
+                wrong.append("the task's usage does not hold the sub-agents' tokens")
+            print("wrong:", wrong)
+            sys.exit(1 if wrong else 0)
             P
             checked=$?; rm -f "$seen.status" "$seen.records" "$seen.log"
-            [ "$checked" -eq 0 ] && [ "${most:-0}" -eq 2 ]
+            [ "$checked" -eq 0 ]
             """
         Then it exits zero
         When a script runs "porelo project remove pair --force"
