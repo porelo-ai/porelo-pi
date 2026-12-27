@@ -70,20 +70,26 @@ Feature: A task that comes back continues the conversation it was having
         # answer gives it without running anything. One that still skips a command does not fail this: the record is
         # held to the sleeps seen, and three sub-agents that ran one, asked for at the same time, show the limit. The
         # sleeps alone would miss a third sub-agent that is slow to start its own, so the recorded lives count too.
+        # A sub-agent is a Pi started by the agent's Pi, so its sleep has two above it; one the agent runs itself has one.
+        # A take in which the model asked for too little proves nothing and is made again; three such are red.
         When a script runs:
             """
             set -u
-            since=$(date -u +%Y-%m-%dT%H:%M:%SZ); seen=$(mktemp)
-            (while :; do podman top porelo-pair_duo pid args 2>/dev/null | grep -E '^[0-9]+ +sleep 9 *$'; echo sample; sleep 1; done) >"$seen" 2>/dev/null &
-            watch=$!; trap 'kill "$watch"; rm -f "$seen"' EXIT
-            timeout 400 porelo task start duo --project pair --repository pair --subagents 2 --agent pi --provider openrouter --model ${PORELO_E2E_MODEL} --prompt 'Start four sub-agents with your subagent tool named one, two, three and four, all in one message. Each runs the shell command "sleep 9; cat /proc/sys/kernel/random/uuid" in the foreground and answers with its output. Answer DONE when all four have answered.'
-            echo "start exit $?"
-            porelo task status duo --json > "$seen.status"; porelo task logs duo task.log > "$seen.log"; porelo task records --project pair --since "$since" --json > "$seen.records"
-            python3 - "$seen.status" "$seen.records" "$seen.log" "$seen" <<'P'
+            seen=$(mktemp); watch=; trap 'kill $watch 2>/dev/null; rm -f "$seen" "$seen.status" "$seen.records" "$seen.log"' EXIT
+            for take in 1 2 3; do
+                task=duo$take
+                since=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+                theirs='{ up[$1] = $2; name[$1] = $3 } NF == 4 && $3 == "sleep" && $4 == "9" { found[$1] } END { for (p in found) { pis = 0; for (a = up[p]; a in up; a = up[a]) pis += name[a] == "pi"; if (pis > 1) print p } }'
+                (while :; do podman top "porelo-pair_$task" pid ppid args 2>/dev/null | awk "$theirs"; echo sample; sleep 1; done) >"$seen" 2>/dev/null &
+                watch=$!
+                timeout 400 porelo task start "$task" --project pair --repository pair --subagents 2 --agent pi --provider openrouter --model ${PORELO_E2E_MODEL} --prompt 'Start four sub-agents with your subagent tool named one, two, three and four, all in one message. Each runs the shell command "sleep 9; cat /proc/sys/kernel/random/uuid" in the foreground and answers with its output. Answer DONE when all four have answered.'
+                echo "start exit $?"
+                kill $watch; porelo task status "$task" --json > "$seen.status"; porelo task logs "$task" task.log > "$seen.log"; porelo task records --project pair --since "$since" --json > "$seen.records"
+                python3 - "$seen.status" "$seen.records" "$seen.log" "$seen" "$task" <<'P'
             import json, sys
             from datetime import datetime
             found = json.load(open(sys.argv[2]))
-            calls = [c for r in (found["records"] if isinstance(found, dict) else found) for c in r["toolCalls"]]
+            calls = [c for r in (found["records"] if isinstance(found, dict) else found) if r["name"] == sys.argv[5] for c in r["toolCalls"]]
             subs = [c for c in calls if c["kind"] == "sub-agent"]
             print("sub-agents in the record:", sorted(str(c["subAgent"]) for c in subs))
             seconds = lambda at: datetime.fromisoformat(at[:19] + "+00:00").timestamp() + float("0" + at[19:].rstrip("Z"))
@@ -119,9 +125,8 @@ Feature: A task that comes back continues the conversation it was having
             print("sub-agents asked for:", asked, "at the same time:", together)
             print("their shell commands:", shells, "output tokens: theirs", own, "the parent's", parent, "the task's", total)
             wrong = []
-            if ran < 3 or sleepers < 3 or together < 3:
-                wrong.append("fewer than three ran a sleep, by what was seen or by the record, or were asked for at once: no proof of the limit")
-            if most != 2 or alive != 2:
+            # The sleeps of two that run together need not overlap, so fewer than two of them say nothing.
+            if most > 2 or alive > 2:
                 wrong.append("the limit is 2 at the same time")
             if recorded != ran:
                 wrong.append("the record does not hold the sleeps seen")
@@ -129,10 +134,14 @@ Feature: A task that comes back continues the conversation it was having
                 wrong.append("the record does not hold each sub-agent with its name and end")
             if not all((s["tokens"] or {}).get("output") for s in subs) or total < parent + own:
                 wrong.append("the task's usage does not hold the sub-agents' tokens")
-            print("wrong:", wrong)
-            sys.exit(1 if wrong else 0)
+            proof = min(ran, sleepers, together) >= 3 and alive == 2
+            print("wrong:", wrong, "three ran their sleep, two at a time, of three or more asked for at once:", proof)
+            sys.exit(1 if wrong else 0 if proof else 3)
             P
-            checked=$?; rm -f "$seen.status" "$seen.records" "$seen.log"
+                checked=$?
+                [ "$checked" -eq 3 ] || break
+                echo "take $take proves nothing"; porelo task stop "$task"
+            done
             [ "$checked" -eq 0 ]
             """
         Then it exits zero
