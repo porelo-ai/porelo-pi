@@ -16,16 +16,11 @@ import org.junit.jupiter.params.provider.ValueSource;
 /** The shapes are the ones {@link PiFindingsTest} holds to Pi 1.4.0. */
 class PiCredentialExtractorTest {
 
-    private static final String KEY = "fixture-key-value";
-    private static final String ACCESS = "fixture-access-value";
-    private static final String REFRESH = "fixture-refresh-value";
-    private static final String API_KEY = "{\"type\":\"api_key\",\"key\":\"" + KEY + "\"}";
-    private static final String OAUTH =
-            "{\"type\":\"oauth\",\"access\":\""
-                    + ACCESS
-                    + "\",\"refresh\":\""
-                    + REFRESH
-                    + "\",\"expires\":1234}";
+    private static final String KEY = PiSignIns.KEY;
+    private static final String ACCESS = PiSignIns.ACCESS;
+    private static final String REFRESH = PiSignIns.REFRESH;
+    private static final String API_KEY = PiSignIns.API_KEY.entry();
+    private static final String OAUTH = PiSignIns.ANTHROPIC.entry();
 
     @TempDir Path directory;
 
@@ -81,7 +76,7 @@ class PiCredentialExtractorTest {
     void anAnthropicSignInKeepsWhatRenewsIt() throws IOException {
 
         // Prevents a subscription ending with its access token, and being stored as an API key.
-        auth("{\"anthropic\":" + OAUTH + "}");
+        PiSignIns.ANTHROPIC.write(directory);
 
         final Credential credential = extract("anthropic");
 
@@ -116,7 +111,7 @@ class PiCredentialExtractorTest {
 
         // Prevents the session token, which ends within the hour, standing where Porelo keeps the
         // GitHub token that never does.
-        auth("{\"github-copilot\":" + OAUTH + "}");
+        PiSignIns.COPILOT.write(directory);
 
         final Credential credential = extract("github-copilot");
 
