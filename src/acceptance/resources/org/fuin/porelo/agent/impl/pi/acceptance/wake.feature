@@ -22,24 +22,24 @@ Feature: Pi is woken at rest, and never while its ask dialog is open
         And a daemon of this scenario's own
         And a project called "wake" of class "guarded" with a file in it
         And a terminal on the machine
-        When I run "porelo task start wake --project wake --repository wake --agent pi --provider openrouter --model ${PORELO_E2E_MODEL} --clearance deny"
-        Then the "pi" agent in task "wake" of "wake" reaches work without being asked anything
+        When I run "porelo task start answered --project wake --repository wake --agent pi --provider openrouter --model ${PORELO_E2E_MODEL} --clearance deny"
+        Then the "pi" agent in task "answered" of "wake" reaches work without being asked anything
         When I type "Use your ask_person tool to ask me whether I prefer red or blue. Do nothing else."
         And I press Enter
         # A run where the dialog never comes shows what Pi showed instead.
         Then within 120 seconds this script exits zero:
             """
-            container=$(porelo task status wake --json | python3 -c 'import json, sys; print(json.load(sys.stdin)["container"])') || { echo "task status wake --json names no container"; exit 1; }
+            container=$(porelo task status answered --json | python3 -c 'import json, sys; print(json.load(sys.stdin)["container"])') || { echo "task status answered --json names no container"; exit 1; }
             screen=$(podman exec --user root "$container" tmux -S /run/porelo-tmux/tmux capture-pane -p -t porelo)
             printf '%s\n' "$screen" | tail -n 12 | grep -qF 'Pi asks you' && exit 0
             printf 'screen, last lines:\n'; printf '%s\n' "$screen" | grep -v '^ *$' | tail -25
             exit 1
             """
-        When a script runs "echo 'What is 1234 plus 4321? Reply with the digits only.' | porelo talk tell wake"
+        When a script runs "echo 'What is 1234 plus 4321? Reply with the digits only.' | porelo talk tell answered"
         Then it exits zero
         Then within 60 seconds this script exits zero:
             """
-            container=$(porelo task status wake --json | python3 -c 'import json, sys; print(json.load(sys.stdin)["container"])') || { echo "task status wake --json names no container"; exit 1; }
+            container=$(porelo task status answered --json | python3 -c 'import json, sys; print(json.load(sys.stdin)["container"])') || { echo "task status answered --json names no container"; exit 1; }
             podman exec "$container" sh -c 'find /run/porelo/mail/inbox/new /run/porelo/mail/inbox/cur -type f | grep -q .'
             """
         # The daemon's message watcher passes every 5 seconds while idle: three of its passes go by with the dialog
@@ -50,7 +50,7 @@ Feature: Pi is woken at rest, and never while its ask dialog is open
         And I press Enter
         # Answered, Pi finishes its turn and rests at its prompt: the message is announced then.
         Then within 180 seconds the terminal shows "A message for you waits"
-        When a script runs "porelo task remove wake --force"
+        When a script runs "porelo task remove answered --force"
         And a script runs "porelo project remove wake --force"
         Then it exits zero
 

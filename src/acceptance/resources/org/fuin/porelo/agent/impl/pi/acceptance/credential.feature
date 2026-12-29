@@ -128,10 +128,10 @@ Feature: A task authenticates without ever holding the credential
         Given a vault of this scenario's own, unlocked with the passphrase "scenario-vault-passphrase"
         And the vault holds the value of "PORELO_E2E_REFUSED_KEY" as "openrouter" of kind "api-key"
         And a project called "refused" of class "guarded" with a file in it
-        When a script runs "timeout 300 porelo task start talk --project refused --repository refused --agent pi --provider openrouter --model ${PORELO_E2E_MODEL} --prompt 'Reply with OK only.'"
+        When a script runs "timeout 300 porelo task start refused --project refused --repository refused --agent pi --provider openrouter --model ${PORELO_E2E_MODEL} --prompt 'Reply with OK only.'"
         # The start returns while the agent still runs; its end shows once the agent has written it.
-        And a script runs "for i in $(seq 60); do porelo task status talk --json | python3 -c 'import json, sys; sys.exit(0 if \"agentEnded\" in json.load(sys.stdin) else 1)' && break; sleep 5; done"
-        And a script runs "porelo task status talk --json"
+        And a script runs "for i in $(seq 60); do porelo task status refused --json | python3 -c 'import json, sys; sys.exit(0 if \"agentEnded\" in json.load(sys.stdin) else 1)' && break; sleep 5; done"
+        And a script runs "porelo task status refused --json"
         Then its JSON answer has "agentEnded.finished" equal to "false"
         And its JSON answer has "agentEnded.source" equal to "provider"
         When a script runs "porelo project remove refused --force"
@@ -145,11 +145,11 @@ Feature: A task authenticates without ever holding the credential
         Given a vault of this scenario's own, unlocked with the passphrase "scenario-vault-passphrase"
         And the vault holds the value of "PORELO_E2E_OPENROUTER_API_KEY" as "openrouter" of kind "api-key"
         And a project called "mailbox" of class "guarded" with a file in it
-        When a script runs "timeout 300 porelo task start talk --project mailbox --repository mailbox --agent pi --provider openrouter --model ${PORELO_E2E_MODEL} --prompt 'Without using any tool: in which directory do new messages for you arrive? Reply with its absolute path only.'"
+        When a script runs "timeout 300 porelo task start mailbox --project mailbox --repository mailbox --agent pi --provider openrouter --model ${PORELO_E2E_MODEL} --prompt 'Without using any tool: in which directory do new messages for you arrive? Reply with its absolute path only.'"
         And a script runs:
             """
-            container=$(porelo task status talk --json | python3 -c 'import json, sys; print(json.load(sys.stdin)["container"])') || { echo "task status talk --json names no container"; exit 1; }
-            for i in $(seq 60); do porelo task status talk --json | python3 -c 'import json, sys; sys.exit(0 if "agentEnded" in json.load(sys.stdin) else 1)' && break; sleep 5; done
+            container=$(porelo task status mailbox --json | python3 -c 'import json, sys; print(json.load(sys.stdin)["container"])') || { echo "task status mailbox --json names no container"; exit 1; }
+            for i in $(seq 60); do porelo task status mailbox --json | python3 -c 'import json, sys; sys.exit(0 if "agentEnded" in json.load(sys.stdin) else 1)' && break; sleep 5; done
             grep -E '"(assistant|result)"' "/run/user/$(id -u)/porelo/$container/task.log"
             """
         Then its output contains "/run/porelo/mail/inbox/new"
