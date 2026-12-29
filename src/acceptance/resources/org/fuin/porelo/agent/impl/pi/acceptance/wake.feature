@@ -35,7 +35,7 @@ Feature: Pi is woken at rest, and never while its ask dialog is open
             printf 'screen, last lines:\n'; printf '%s\n' "$screen" | grep -v '^ *$' | tail -25
             exit 1
             """
-        When a script runs "echo 'What is 1234 plus 4321? Reply with the digits only.' | porelo talk tell answered"
+        When a script runs "echo 'Which city is the capital of France? Reply with its name only.' | porelo talk tell answered"
         Then it exits zero
         Then within 60 seconds this script exits zero:
             """
@@ -57,8 +57,8 @@ Feature: Pi is woken at rest, and never while its ask dialog is open
     @slow
     Scenario: an agent at rest is woken by a message for it, and answers it
         # Porelo hands the session its one wake line when a message for the task arrives and the agent's
-        # declared at_rest matches its screen. The message asks for a sum, so the answer is the agent's own, not the
-        # message read back.
+        # declared at_rest matches its screen. The message does not hold its answer, so what
+        # shows is the agent's own, not the message read back.
         Given a vault of this scenario's own, unlocked with the passphrase "scenario-vault-passphrase"
         And the vault holds the value of "PORELO_E2E_OPENROUTER_API_KEY" as "openrouter" of kind "api-key"
         # The wake comes from the daemon's passes, which a leased machine's account does not run by itself.
@@ -85,7 +85,7 @@ Feature: Pi is woken at rest, and never while its ask dialog is open
             """
         # What a person has half written stands in the input while the message comes.
         When I type "half a request, never sent"
-        When a script runs "echo 'What is 1234 plus 4321? Reply with the digits only.' | porelo talk tell wake"
+        When a script runs "echo 'Which city is the capital of France? Reply with its name only.' | porelo talk tell wake"
         Then it exits zero
         And within 120 seconds the terminal shows "A message for you waits"
         # A note from the person is answered in the agent's own output, never with a message, as its card says: the
@@ -95,7 +95,7 @@ Feature: Pi is woken at rest, and never while its ask dialog is open
             """
             container=$(porelo task status wake --json | python3 -c 'import json, sys; print(json.load(sys.stdin)["container"])') || { echo "task status wake --json names no container"; exit 1; }
             screen=$(podman exec --user root "$container" tmux -S /run/porelo-tmux/tmux capture-pane -p -S - -t porelo) || { echo "the task's screen could not be read"; exit 1; }
-            printf '%s\n' "$screen" | grep -qE '5,?555' && exit 0
+            printf '%s\n' "$screen" | grep -qF 'Paris' && exit 0
             printf 'screen, last lines:\n'; printf '%s\n' "$screen" | grep -v '^ *$' | tail -15
             exit 1
             """
