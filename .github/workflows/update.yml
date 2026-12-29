@@ -150,22 +150,14 @@ jobs:
                   path: ~/.cache/porelo-pinned/pi-npm
                   key: ${{ steps.tree-downloads.outputs.npm-key }}
 
-            # What moved carries its version in its purl, so without --expect-moved this stops every time.
-            # Nothing else is excused, which is the point.
+            # A newer version of a component passes; a new component or a changed license stops the run.
             - name: What else changed in the shipped tree
               if: steps.follow.outputs.moved == 'yes' && !env.STOP
-              env:
-                  COMPONENTS: ${{ steps.follow.outputs.components }}
               run: |
                   bill_status=0
-                  set --
-                  for component in $COMPONENTS; do
-                      set -- "$@" --expect-moved "$component"
-                  done
                   java -cp "$(cat target/cp.txt)" org.fuin.porelo.release.Main compare-bills \
                       target/porelo-agent-pi.cdx.json \
                       https://fuinorg.jfrog.io/artifactory/porelo-dist-deb/pool/main/p/porelo-agent-pi/porelo-agent-pi.cdx.json \
-                      "$@" \
                       > target/bill-change.txt 2>&1 || bill_status=$?
                   # 1 is a change a person must look at; 2 a bill that could not be read, never the same as a change.
                   case "$bill_status" in

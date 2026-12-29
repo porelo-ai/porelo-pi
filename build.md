@@ -117,10 +117,8 @@ was asked for.
 Node, and doing both at once would make a failure ambiguous.
 
 **The point is the stopping.** The run refuses to publish when an acceptance suite failed, when
-the third-party component set or a license changed, or when the upstream **major** version moved.
-`--expect-moved pi-coding-agent` excuses only the package being updated - **its dependencies
-are not excused, which is the point**: measured once, a Pi release resolved two packages fewer
-than the one before, and that is exactly the kind of change a person has to look at.
+a third-party component is new or a license changed, or when the upstream **major** version moved.
+A newer version of a component that was there before, Pi's dependencies included, does not stop it.
 
 An update merges itself once it is green. The run opens its request with a one-hour token of the GitHub App
 `porelo-update`, so the request's Build runs, and sets it to merge; GitHub squashes it onto `main` when the

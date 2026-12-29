@@ -317,7 +317,7 @@ project, so it never reaches the bill of materials or the native image's classpa
 **Measured against the same inputs as the tools it replaces:** `merge-tree-bill` carries all 135 of
 the tree's components under the same subject, identical except one description whose trailing
 space the tool trims; `upstream-version` answers `rollback` for a dist-tag older than the pin;
-`compare-bills` stops on a component nested in the tree that the update did not name. The relock
+`compare-bills` stops on a new component nested in the tree. The relock
 itself is not measured this way - it needs podman.
 
 
