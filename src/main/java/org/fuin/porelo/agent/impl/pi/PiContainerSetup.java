@@ -11,13 +11,13 @@ import org.fuin.porelo.agent.support.ContainerSetupChecks;
 /**
  * What Pi needs in a fresh container before it will run unattended.
  *
- * <p>Up to five files. One carries both halves of the wiring - where to send requests, and what to
+ * <p>Up to seven files. One carries both halves of the wiring - where to send requests, and what to
  * present - and neither can be an environment variable here: Pi has no variable for an endpoint,
  * and this agent's broker starts after the container exists, so its environment is already fixed.
  * One records what the agent is doing, for a host that cannot otherwise tell thinking from waiting.
- * One gives the model a tool to ask the person through a dialog the host can see. One, only where
- * the task allows sub-agents, gives it the tool that starts them. One, only where the task may use
- * MCP servers, names them.
+ * One gives the model a tool to ask the person through a dialog the host can see. Two hand it the
+ * line Porelo wakes it with. One, only where the task allows sub-agents, gives it the tool that
+ * starts them. One, only where the task may use MCP servers, names them.
  */
 public class PiContainerSetup implements ContainerSetup {
 
@@ -35,6 +35,9 @@ public class PiContainerSetup implements ContainerSetup {
         // Always too: the tool to ask the person, whose dialog is what Porelo reads as waiting.
         // Unattended it answers at once, so it is safe where nobody watches.
         files.add(ContainerFile.of(PiAskExtension.FILE, PiAskExtension.document()));
+        // Always too: a task at rest is woken through them, and nothing is typed into its input.
+        files.add(ContainerFile.of(PiWake.COMMAND, PiWake.script()));
+        files.add(ContainerFile.of(PiWake.EXTENSION, PiWake.extension()));
         if (context.subagents() > 0) {
             files.add(
                     ContainerFile.of(

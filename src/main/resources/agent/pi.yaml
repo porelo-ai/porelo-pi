@@ -79,17 +79,20 @@ session:
     # amd64, on 2026-10-17.
     ready_marker: "Pi can explain its own features"
     ready_within_seconds: 120
-    # When the agent is at rest at its prompt, for Porelo to type its one wake line into the session
+    # When the agent is at rest at its prompt, for Porelo to hand it its one wake line
     # and only then; never where 'waiting' matches. Read from the last 20 lines of the screen, plain. Measured
     # on the VM at a terminal: its footer ends its context line with "(auto)" at rest and at work, and while it works a line reads
     # "── <spinner> Working ───". "(auto)" also tells Pi's screen from the shell left when it exits. Pi has
     # no question box: a question it puts is plain text on a resting screen, so a wake there would read as an answer.
     at_rest:
         shows: ["(auto)"]
-        # A dialog keeps the footer under it, so "(auto)" alone would let a wake line be typed into
-        # the answer. Its keys line is what every Pi dialog draws and nothing else does; the ask
+        # A dialog keeps the footer under it, so "(auto)" alone would have Pi woken while it
+        # asks. Its keys line is what every Pi dialog draws and nothing else does; the ask
         # dialog's title would also match where a conversation merely quotes it.
         lacks: ["Working ─", "escape/ctrl+c cancel"]
+    # How Porelo hands it the wake line instead of typing it, so what a person has half written in the input
+    # stays there: {line} is one argument, exit 0 means the extension took it.
+    wake_command: ["/bin/sh", "/var/lib/pi/agent/porelo-wake-line", "{line}"]
     # Pi has no tool to ask a person, and a question it writes as text ends its turn like any other:
     # nothing on its screen tells it from a turn that is done. So the ask extension this package installs
     # gives the model one, which asks through a dialog titled "Pi asks you". Measured on 1.5.0 in a

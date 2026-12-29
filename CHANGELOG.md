@@ -42,7 +42,7 @@ entry rather than a heading. One sentence per change - `git log` has the detail.
 - The adapter answers Porelo over HTTP in the contract Agent 8.1 from porelo-contracts, no longer over varlink, and both packages require a Porelo that speaks it, `porelo-agent-protocol` 8.
 - The adapter builds against `porelo-wire-adapter`, since Porelo moved the adapter protocol into an artifact of its own; the package's copyright names it and `porelo-wire`, under Apache-2.0.
 - ripgrep pinned to 16.0.0 (was 15.2.0).
-- Both packages depend on Porelo 0.5.1~snapshot.718 or later, the first that speaks Agent 8.1 and so hands a task's MCP servers to the adapter, so the package manager refuses an older Porelo.
+- Both packages depend on Porelo 0.5.2~snapshot.779 or later, the first that speaks Agent 8.2 and so wakes the agent by its command, so the package manager refuses an older Porelo.
 - The adapter installs as `/usr/libexec/porelo/adapters/pi/adapter`, found by Porelo by its describe.
 - The adapter describes its `agent` service in the contract Agent 8.1, naming every function it serves and the `api-key`, `oauth` and `access-token` credential kinds it takes.
 - Both packages depend, beside `porelo`, on `porelo-agent-protocol` 8, the major of the agent contract this adapter describes, so the package manager refuses a pairing Porelo would refuse at the first task.
@@ -66,6 +66,10 @@ entry rather than a heading. One sentence per change - `git log` has the detail.
 - Every job that validates installs shfmt 3.12.0, checked against its release's digest, since Spotless checks the shell scripts with it.
 - The update job fails when deleting its rented machines fails, instead of going on as if they were gone.
 - Built on the snapshot of `porelo-parent` (0.2.2-SNAPSHOT, with the release tooling 0.5.2-SNAPSHOT), against Porelo 0.5.2-SNAPSHOT.
+
+### Fixed
+
+- A message that wakes Pi no longer joins and sends what a person has half written in its input: the definition's `session.wake_command` hands the line over instead of having it typed.
 
 ## [0.5.0] - 2026-10-17
 

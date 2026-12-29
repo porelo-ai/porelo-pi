@@ -1,12 +1,12 @@
 @credential
 Feature: Pi is woken at rest, and never while its ask dialog is open
 
-    Porelo types a wake line - for a message, a handed-in file or a build verdict - only into an agent that
-    declares both at_rest and waiting, and only while at_rest matches its screen. Pi's waiting is the dialog of
+    Porelo hands a wake line - for a message, a handed-in file or a build verdict - by the wake_command only to an agent
+    that declares both at_rest and waiting, and only while at_rest matches its screen. Pi's waiting is the dialog of
     the ask tool this package gives it, and its at_rest lacks that dialog's title, so a message that arrives
     while Pi asks is announced only once the question is answered and Pi rests at its prompt. A line typed into
-    the dialog would have become the answer. This scenario leaves a task running while it waits, so it is in a
-    file of its own that runs after every other. Without PORELO_E2E_OPENROUTER_API_KEY and PORELO_E2E_MODEL it
+    the dialog would have become the answer. These scenarios leave a task running while they wait, so they are in a
+    file of their own that runs after every other. Without PORELO_E2E_OPENROUTER_API_KEY and PORELO_E2E_MODEL it
     is skipped.
 
     Background:
@@ -50,6 +50,66 @@ Feature: Pi is woken at rest, and never while its ask dialog is open
         And I press Enter
         # Answered, Pi finishes its turn and rests at its prompt: the message is announced then.
         Then within 180 seconds the terminal shows "A message for you waits"
+        When a script runs "porelo task remove wake --force"
+        And a script runs "porelo project remove wake --force"
+        Then it exits zero
+
+    @slow
+    Scenario: an agent at rest is woken by a message for it, and answers it
+        # Porelo hands the session its one wake line when a message for the task arrives and the agent's
+        # declared at_rest matches its screen. The message asks for a sum, so the answer is the agent's own, not the
+        # message read back.
+        Given a vault of this scenario's own, unlocked with the passphrase "scenario-vault-passphrase"
+        And the vault holds the value of "PORELO_E2E_OPENROUTER_API_KEY" as "openrouter" of kind "api-key"
+        # The wake comes from the daemon's passes, which a leased machine's account does not run by itself.
+        And a daemon of this scenario's own
+        And a project called "wake" of class "guarded" with a file in it
+        And a terminal on the machine
+        When I run "porelo task start wake --project wake --repository wake --agent pi --provider openrouter --model ${PORELO_E2E_MODEL} --clearance deny"
+        Then the "pi" agent in task "wake" of "wake" reaches work without being asked anything
+        When I type "Reply with the single word PONG."
+        And I press Enter
+        # The model's answer, not the typed line, which has the word in it too.
+        Then within 120 seconds this script exits zero:
+            """
+            container=$(porelo task status wake --json | python3 -c 'import json, sys; print(json.load(sys.stdin)["container"])') || { echo "task status wake --json names no container"; exit 1; }
+            podman exec --user root "$container" tmux -S /run/porelo-tmux/tmux capture-pane -p -t porelo | grep -v 'single word PONG' | grep -qw PONG
+            """
+        # An answer is on the screen a moment before its turn ends. At rest is what pi.yaml's at_rest reads, so the
+        # message below comes to an agent at rest, not to one still finishing its turn.
+        Then within 60 seconds this script exits zero:
+            """
+            container=$(porelo task status wake --json | python3 -c 'import json, sys; print(json.load(sys.stdin)["container"])') || { echo "task status wake --json names no container"; exit 1; }
+            screen=$(podman exec --user root "$container" tmux -S /run/porelo-tmux/tmux capture-pane -p -t porelo)
+            printf '%s\n' "$screen" | grep -qF '(auto)' && ! printf '%s\n' "$screen" | grep -qF 'Working ─'
+            """
+        # What a person has half written stands in the input while the message comes.
+        When I type "half a request, never sent"
+        When a script runs "echo 'What is 1234 plus 4321? Reply with the digits only.' | porelo talk tell wake"
+        Then it exits zero
+        And within 120 seconds the terminal shows "A message for you waits"
+        # A note from the person is answered in the agent's own output, never with a message, as its card says: the
+        # answer is read from the task's screen, where one sent only as a message to the person never shows.
+        # The kit stops the wait at once when the agent loops.
+        Then within 240 seconds this script exits zero:
+            """
+            container=$(porelo task status wake --json | python3 -c 'import json, sys; print(json.load(sys.stdin)["container"])') || { echo "task status wake --json names no container"; exit 1; }
+            screen=$(podman exec --user root "$container" tmux -S /run/porelo-tmux/tmux capture-pane -p -S - -t porelo) || { echo "the task's screen could not be read"; exit 1; }
+            printf '%s\n' "$screen" | grep -qE '5,?555' && exit 0
+            printf 'screen, last lines:\n'; printf '%s\n' "$screen" | grep -v '^ *$' | tail -15
+            exit 1
+            """
+        # The half-written request still stands in the input, once and unsent: a line typed into the console would
+        # have joined it and sent both.
+        Then within 30 seconds this script exits zero:
+            """
+            container=$(porelo task status wake --json | python3 -c 'import json, sys; print(json.load(sys.stdin)["container"])') || { echo "task status wake --json names no container"; exit 1; }
+            screen=$(podman exec --user root "$container" tmux -S /run/porelo-tmux/tmux capture-pane -p -S - -t porelo) || { echo "the task's screen could not be read"; exit 1; }
+            [ "$(printf '%s\n' "$screen" | grep -cF 'half a request, never sent')" -eq 1 ] &&
+              [ "$(printf '%s\n' "$screen" | grep -v '^ *$' | grep -F -B 1 -A 1 'half a request, never sent' | grep -cF '────')" -eq 2 ] && exit 0
+            printf 'screen, last lines:\n'; printf '%s\n' "$screen" | grep -v '^ *$' | tail -25
+            exit 1
+            """
         When a script runs "porelo task remove wake --force"
         And a script runs "porelo project remove wake --force"
         Then it exits zero

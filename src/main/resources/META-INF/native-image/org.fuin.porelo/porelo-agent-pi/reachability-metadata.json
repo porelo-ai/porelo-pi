@@ -3,6 +3,7 @@
     { "glob": "agent/pi/extensions/porelo-ask.ts" },
     { "glob": "agent/pi/extensions/porelo-route.ts" },
     { "glob": "agent/pi/extensions/porelo-status.ts" },
-    { "glob": "agent/pi/extensions/porelo-subagent.ts" }
+    { "glob": "agent/pi/extensions/porelo-subagent.ts" },
+    { "glob": "agent/pi/extensions/porelo-wake.ts" }
   ]
 }

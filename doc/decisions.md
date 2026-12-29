@@ -17,6 +17,7 @@ Ordered by what each decision covers; when one was taken, `git log` answers.
 | The agent in a task | [Pi shows nothing before work in a task](#pi-shows-nothing-before-work-in-a-task) - no dialog with a credential, without one, or headless; the status extension loads without a token |
 | The agent in a task | [Reaching work is checked by what the screen shows, not by the dialogs known](#reaching-work-is-checked-by-what-the-screen-shows-not-by-the-dialogs-known) - a declared marker, waited for attended; Pi draws it only after a question |
 | The agent in a task | [Waiting for a person is Pi's ask dialog](#waiting-for-a-person-is-pis-ask-dialog) - a tool Porelo gives Pi asks through a dialog whose title is declared as waiting; a question in text reads as not waiting |
+| The agent in a task | [A wake line is handed over, never typed](#a-wake-line-is-handed-over-never-typed) - an extension takes it; a person's half-written request stays in the input |
 | The agent in a task | [The MCP servers of a task are named in the agent's own file](#the-mcp-servers-of-a-task-are-named-in-the-agents-own-file) - in `mcp.json` of Pi's directory; a repository's `.pi/mcp.json` is not read |
 | The agent in a task | [Sub-agents are an extension of Porelo's own](#sub-agents-are-an-extension-of-porelos-own) - Pi has none; a tool starts one more Pi per call and queues what is over the task's number; its shell can start another uncounted |
 | The agent in a task | [A task that comes back continues its conversation](#a-task-that-comes-back-continues-its-conversation) - the session id read from Pi's first record, unattended or attached |
@@ -178,12 +179,31 @@ is gone once answered or cancelled. `pi.yaml`
 declares the title as `waiting` in the last seven non-empty lines: in a task Pi draws rules around the dialog,
 the title is the sixth, and the seventh is the rule above it. So the title quoted in the conversation is not
 read as waiting unless it stands in the last three lines of an answer. `at_rest` lacks the dialog's keys line, `escape/ctrl+c cancel`, which every Pi dialog draws
-and a conversation hardly quotes, so no wake line is typed into an answer. `WaitingDeclarationTest` reads the measured screens; `waiting.feature` and
+and a conversation hardly quotes, so Pi is not woken while it asks. `WaitingDeclarationTest` reads the measured screens; `waiting.feature` and
 `wake.feature` drive the pinned Pi to the dialog.
 
 **A question still written as text reads as not waiting**, by the operator's decision of 2026-11-11. That
-is the risk taken: Porelo may type a wake line under a question nobody sees. Declaring `waiting` is also what
+is the risk taken: Porelo may wake Pi under a question nobody sees. Declaring `waiting` is also what
 makes Pi wakeable at all, since Porelo wakes only an agent that declares both `waiting` and `at_rest`.
+
+## A wake line is handed over, never typed
+
+Porelo wakes an agent at rest with one fixed line. Typed into the console, that line joined whatever a person had
+half written there, and its Enter sent both. So the definition names `session.wake_command`, which Porelo runs in the
+container as the agent's user, and nothing is typed.
+
+**For Pi an extension takes it**, `porelo-wake.ts`, and calls `sendUserMessage`. Measured on 1.10.0 at a terminal: a turn
+begins at once, and a two-line draft stays as it was. Only a Pi with a screen (`hasUI`) looks for a line, so a sub-agent
+or an unattended run does not take it from the session.
+
+**Only an agent at rest is given the line.** While it works or asks, a sent line would be queued, and Esc puts what is
+queued into the input, before the person's draft: measured, that was the joined text again. So the command fails then,
+and the message waits. The file goes only once the line is seen to start its turn, since sending answers nothing and is
+refused without a word while the history is compacted.
+
+The command lays the line down in a directory only the agent's user can read and waits until it is taken. After 5
+seconds it takes the line back and fails, so Porelo tries again later: a line is not lost, and one left behind does not
+arrive a second time.
 
 ## Three projects, two names
 

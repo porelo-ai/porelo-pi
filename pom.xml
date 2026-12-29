@@ -132,9 +132,9 @@
         <!-- The provider wire-format readers the agent's usage is read with, published by
              porelo-adapters and versioned with it. -->
         <porelo.agent.wire.version>0.5.1-SNAPSHOT</porelo.agent.wire.version>
-        <!-- The first porelo whose definition reader takes a session directory outside the home, as pi.yaml
-             names one; an older one refuses the definition whole. -->
-        <porelo.package.floor>0.5.1~snapshot.718</porelo.package.floor>
+        <!-- The first porelo that speaks Agent 8.2, which the adapter describes; an older one refuses an adapter
+             of a higher minor. -->
+        <porelo.package.floor>0.5.2~snapshot.779</porelo.package.floor>
 
         <!-- The acceptance kit, apart from the contract: it runs on the porelo-machines porelo-parent
              manages, so it must be the kit built against that one, porelo's published snapshot. The

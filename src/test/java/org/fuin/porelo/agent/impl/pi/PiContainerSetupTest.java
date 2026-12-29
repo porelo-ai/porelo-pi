@@ -54,7 +54,9 @@ class PiContainerSetupTest {
                 .containsExactlyInAnyOrder(
                         "/var/lib/pi/agent/extensions/porelo-route.ts",
                         "/var/lib/pi/agent/extensions/porelo-status.ts",
-                        "/var/lib/pi/agent/extensions/porelo-ask.ts");
+                        "/var/lib/pi/agent/extensions/porelo-ask.ts",
+                        PiWake.COMMAND,
+                        PiWake.EXTENSION);
     }
 
     @Test
@@ -87,7 +89,9 @@ class PiContainerSetupTest {
                 .extracting(ContainerFile::path)
                 .containsExactlyInAnyOrder(
                         "/var/lib/pi/agent/extensions/porelo-status.ts",
-                        "/var/lib/pi/agent/extensions/porelo-ask.ts");
+                        "/var/lib/pi/agent/extensions/porelo-ask.ts",
+                        PiWake.COMMAND,
+                        PiWake.EXTENSION);
     }
 
     @Test
@@ -125,7 +129,9 @@ class PiContainerSetupTest {
                 .extracting(ContainerFile::path)
                 .containsExactlyInAnyOrder(
                         "/var/lib/pi/agent/extensions/porelo-status.ts",
-                        "/var/lib/pi/agent/extensions/porelo-ask.ts");
+                        "/var/lib/pi/agent/extensions/porelo-ask.ts",
+                        PiWake.COMMAND,
+                        PiWake.EXTENSION);
     }
 
     @Test
