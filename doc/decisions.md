@@ -624,7 +624,7 @@ a task without servers gets exactly the files it got before.
 Pi declares the tools to the model not one by one but through its script tool `codemode`, which it switches on by
 itself when a server connects. That is its default and stays.
 
-Measured on the pinned 1.10.0 with two servers at one address: it sent each server its own token, read both tool
+Measured on 1.10.0 with two servers at one address: it sent each server its own token, read both tool
 lists and called a tool of each. Pi takes two names that differ only in `-` and `_` for one; Porelo refuses such a
 pair in the project file.
 
