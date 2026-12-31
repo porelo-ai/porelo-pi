@@ -157,10 +157,10 @@ Feature: A task authenticates without ever holding the credential
         Then it exits zero
 
     @slow
-    Scenario: what Pi holds is imported as each provider's record, kept without what renews it, and a task answers with it
-        # Porelo never renews an import: the copy shares its refresh token with Pi's own sign-in, which a renewal would
-        # end, so the record keeps neither that token nor the renewal client. The OpenRouter key is the real one, so a
-        # task proves the imported record is lent; the Anthropic sign-in is a stand-in that reaches no provider.
+    Scenario: of what Pi holds only an API key is taken over, and a task answers with it
+        # A copy of a sign-in shares it with Pi's own session and could not be renewed, so Porelo takes over keys only
+        # and names the way to sign in. The OpenRouter key is the real one, so a task proves the imported record is
+        # lent; the two sign-ins are stand-ins that reach no provider.
         Given a vault of this scenario's own, unlocked with the passphrase "scenario-vault-passphrase"
         And a project called "imported" of class "guarded" with a file in it
         When a script runs:
@@ -171,23 +171,56 @@ Feature: A task authenticates without ever holding the credential
             root = pathlib.Path(sys.argv[1])
             auth = {"openrouter": {"type": "api_key", "key": sys.stdin.read().strip()},
                     "anthropic": {"type": "oauth", "access": "stand-in-access-token",
-                                  "refresh": "stand-in-refresh-token", "expires": 4102444800000}}
+                                  "refresh": "stand-in-refresh-token", "expires": 4102444800000},
+                    "github-copilot": {"type": "oauth", "access": "stand-in-session-token",
+                                       "refresh": "stand-in-github-token", "expires": 4102444800000}}
             path = root / "auth.json"
             path.write_text(json.dumps(auth))
             PY
+            cat > "$PORELO_VAULT.pi-import/import.sh" <<'SH'
+            umask 077
+            dir="$PORELO_VAULT.pi-import"
+            trap 'rm -r "$dir"' EXIT
+            python3 "$dir/write.py" "$dir" || exit 1
+            porelo vault import pi --config-dir "$dir" --provider openrouter || exit 1
+            before=$(porelo credentials list --json) || exit 1
+            for provider in anthropic github-copilot; do
+                code=0; said=$(porelo vault import pi --config-dir "$dir" --provider "$provider" 2>&1) || code=$?
+                # Joined to one line, so a fold in the refusal does not matter.
+                said=$(printf %s "$said" | tr -s '[:space:]' ' ')
+                echo "$provider exit $code: $said"
+                [ "$provider" = anthropic ] && anthropic=$said
+            done
+            after=$(porelo credentials list --json) || exit 1
+            [ "$after" = "$before" ] && echo "no sign-in was stored" || echo "a sign-in was stored"
+            # Which way there is depends on the machine: only Claude Code's adapter signs in to Anthropic.
+            agents=$(porelo agents --json) || exit 1
+            if printf %s "$agents" | python3 -c 'import json, sys; sys.exit(not any(a["name"] == "claude" for a in json.load(sys.stdin)["agents"]))'; then
+                way="porelo vault login claude"
+            else
+                way="no installed agent signs in to"
+            fi
+            case "$anthropic" in *"$way"*) echo "the way to Anthropic is named" ;; *) echo "expected for Anthropic: $way" ;; esac
+            SH
             """
-        And a script runs "umask 077; trap 'rm -r \"$PORELO_VAULT.pi-import\"' EXIT; python3 \"$PORELO_VAULT.pi-import/write.py\" \"$PORELO_VAULT.pi-import\" && porelo vault import pi --config-dir \"$PORELO_VAULT.pi-import\" --provider openrouter && porelo vault import pi --config-dir \"$PORELO_VAULT.pi-import\" --provider anthropic" with the value of "PORELO_E2E_OPENROUTER_API_KEY" on standard input
+        And a script runs "bash \"$PORELO_VAULT.pi-import/import.sh\"" with the value of "PORELO_E2E_OPENROUTER_API_KEY" on standard input
         Then it exits zero
         And its output does not contain the value of "PORELO_E2E_OPENROUTER_API_KEY"
-        When a script runs "test ! -e \"$PORELO_VAULT.pi-import\" && porelo credentials list --json | python3 -c 'import json, sys; text = sys.stdin.read(); print(text); [print(\"record\", e[\"name\"], e[\"type\"], e[\"for\"][\"adapter\"]) for e in json.loads(text) if e[\"name\"] in (\"openrouter-api-key\", \"anthropic-oauth\")]'"
-        Then it exits zero
-        And its output has a line matching "record openrouter-api-key api-key openrouter"
-        And its output has a line matching "record anthropic-oauth oauth anthropic"
-        And its output does not contain the value of "PORELO_E2E_OPENROUTER_API_KEY"
+        And its output has a line matching "anthropic exit [1-9][0-9]*: .*cannot be renewed.*"
+        And its output contains "the way to Anthropic is named"
+        And its output has a line matching "github-copilot exit [1-9][0-9]*: (?=.*cannot be renewed)(?=.*porelo vault authorize github-copilot).*"
+        And its output contains "no sign-in was stored"
         And its output does not contain "stand-in-access-token"
         And its output does not contain "stand-in-refresh-token"
+        And its output does not contain "stand-in-session-token"
+        And its output does not contain "stand-in-github-token"
         And its output does not contain "platform.claude.com"
         And its output does not contain "9d1c250a-e61b-44d9-88ed-5944d1962f5e"
+        And its output does not contain "--force"
+        When a script runs "test ! -e \"$PORELO_VAULT.pi-import\" && porelo credentials list --json | python3 -c 'import json, sys; text = sys.stdin.read(); print(text); [print(\"record\", e[\"name\"], e[\"type\"], e[\"for\"][\"adapter\"]) for e in json.loads(text) if e[\"name\"] == \"openrouter-api-key\"]'"
+        Then it exits zero
+        And its output has a line matching "record openrouter-api-key api-key openrouter"
+        And its output does not contain the value of "PORELO_E2E_OPENROUTER_API_KEY"
         When a task is started in "imported" for the "pi" agent and left running
         And the task's container runs:
             """

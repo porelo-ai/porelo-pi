@@ -22,7 +22,7 @@ import org.jspecify.annotations.Nullable;
  * None of the entries pi-ai writes for Anthropic, OpenRouter or GitHub Copilot names an account,
  * and a token is never decoded for one, so the account is always empty; it stays in the record so
  * the facts have the same fields for every agent. The expiry is the entry's {@code expires}, in
- * epoch milliseconds, and only where the import carries it: Anthropic's subscription. OpenRouter's
+ * epoch milliseconds, and only where the extractor reads it: Anthropic's subscription. OpenRouter's
  * key never expires, and Copilot's expiry is its session token's, not the GitHub token's that is
  * carried. The last change is the file's own time, which a renewal moves.
  *
@@ -42,13 +42,13 @@ record PiSignInFacts(
     private static final String COPILOT = "github-copilot";
 
     /**
-     * Returns the facts of each finding the import can take, in the findings' order. A key given as
+     * Returns the facts of each finding the extractor reads, in the findings' order. A key given as
      * a command or a variable, one in {@code models.json} and a sign-in without a provider of
-     * Porelo's are left out: an import does not take them.
+     * Porelo's are left out: the extractor does not read them.
      *
      * @param findings What {@link PiFindings} found in the directory.
      * @param configDirectory Pi's configuration directory.
-     * @return The facts, one per sign-in the import can take.
+     * @return The facts, one per sign-in the extractor reads.
      */
     static List<PiSignInFacts> of(final List<Finding> findings, final Path configDirectory) {
         final Path file = configDirectory.toAbsolutePath().normalize().resolve(AUTH_FILE);

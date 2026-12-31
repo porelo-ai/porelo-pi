@@ -100,8 +100,6 @@ too:
 - **The model has to be one Pi lists for Copilot.** A bare id picks the provider the task is
   authenticated for, so `gpt-5-mini` alone works. `gpt-4.1` is not in 0.85.0's Copilot catalogue: Pi
   then guesses `/responses` for it, and Copilot answers 400.
-- **A sign-in imported from Pi on the host serves a task** as a grant does, measured on 1.4.0 with a real account:
-  `vault import pi --provider github-copilot`, then a start naming neither agent nor provider, `--model gpt-5.6-terra`.
 
 ## Pi does not check for a newer version in a task
 
@@ -256,9 +254,9 @@ and started again, and the earlier message back on its screen.
 ## What the adapter finds of Pi on the host
 
 The adapter reads Pi's `auth.json` and `models.json` and nothing else: it runs no command a key names, resolves no
-variable, reads no environment, and only names and kinds go out. `vault import` takes the entry for the provider asked for,
-as the findings report it importable; Copilot stores `refresh`, the GitHub token, as `access-token`, the type `vault
-authorize` keeps it under.
+variable, reads no environment, and only names and kinds go out. Importable says that the adapter
+can read the entry; of those, Porelo's `vault import` takes only the keys and refuses a subscription. For Copilot the
+adapter reads `refresh`, the GitHub token, as `access-token`, the type `vault authorize` keeps it under.
 
 | Entry | Finding |
 |---|---|

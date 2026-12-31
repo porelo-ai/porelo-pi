@@ -13,8 +13,8 @@ import org.fuin.porelo.agent.impl.pi.PiFindings.JsonFile;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Takes a sign-in out of Pi's {@code auth.json}, the one {@link PiFindings} says an import can
- * take.
+ * Takes a sign-in out of Pi's {@code auth.json}, the one {@link PiFindings} calls importable.
+ * Porelo's import then takes a key and refuses a subscription.
  *
  * <p>One file holds a sign-in per provider, so the provider asked for decides. What each provider's
  * entry holds is read in pi-ai 1.4.0: Anthropic's {@code oauth} entry renews like Claude Code's,

@@ -22,10 +22,12 @@ its own tree beside it.
 
 - **OpenRouter and GitHub Copilot are the two providers measured with Pi.**
 - **A Copilot model Pi's catalogue does not list is answered with `400`.**
-- **`porelo vault import pi --provider <provider>` copies what Pi holds for one provider** as that provider's
-  record: `api-key`, `oauth` for Anthropic, `access-token` for GitHub Copilot, a sign-in with its end. Porelo
-  never renews an import: the copy shares its refresh token with Pi's own sign-in, which a renewal would end, so
-  the record keeps neither that token nor the renewal client. Import again once it ends.
+- **`porelo vault import pi --provider <provider>` copies the API key Pi holds for one provider** as that
+  provider's `api-key` record; the key an OpenRouter sign-in ends in is one too.
+- **An Anthropic subscription or a GitHub Copilot sign-in is not copied:** it stays Pi's own session, and a copy
+  of it could not be renewed. The import stores nothing and names the way to sign in.
+- **For GitHub Copilot** that is `porelo vault authorize github-copilot`; **for Anthropic** the login of an installed
+  agent that signs in to it, such as `porelo vault login claude`. The record is the provider's, so Pi uses it too.
 
 ## The GitHub Copilot grant
 
